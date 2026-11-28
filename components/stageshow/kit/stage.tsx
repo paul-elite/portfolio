@@ -523,12 +523,25 @@ export function Stage<S extends object>({
 
     const markOffscreen = () => stage.toggleAttribute('data-offscreen', !onScreen || document.hidden)
     markOffscreen()
-    const io = new IntersectionObserver(([entry]) => {
-      onScreen = entry.isIntersecting
-      // Off screen its CSS animations pause too, so nothing runs out of view
-      markOffscreen()
-      onScreen ? start() : stop()
-    })
+    // The portfolio's rule (Paul, 2026-11-28: "videos in all of the articles should play on mount and not on
+    // load"): a scene starts when it has arrived on screen, not the moment its first pixel does. Before this
+    // it started at any overlap, so a scene near the fold began as the page loaded and one scrolled to had
+    // already played its opening beats by the time it could be seen. It starts once most of it is showing
+    // (or, for a scene taller than the window, once it fills most of the window) and keeps playing until it
+    // has left the screen entirely, so a small scroll never restarts it.
+    const SHOWING = 0.6
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        const wasOn = onScreen
+        const arrived = entry.intersectionRatio >= SHOWING || entry.intersectionRect.height >= (entry.rootBounds?.height ?? window.innerHeight) * SHOWING
+        // on screen from the moment it has arrived until none of it is left
+        onScreen = entry.isIntersecting && (wasOn || arrived)
+        // Off screen its CSS animations pause too, so nothing runs out of view
+        markOffscreen()
+        onScreen ? start() : stop()
+      },
+      { threshold: [0, 0.2, 0.4, SHOWING, 0.8, 1] },
+    )
     io.observe(root)
     const onVisibility = () => {
       markOffscreen()
