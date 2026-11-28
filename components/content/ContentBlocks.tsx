@@ -1,5 +1,7 @@
 'use client';
 
+import Image from 'next/image';
+import { preload } from 'react-dom';
 import OptimizedImage from '@/components/OptimizedImage';
 import type { ContentBlock } from '@/lib/content-model';
 import { headingId } from '@/lib/toc';
@@ -42,16 +44,32 @@ const TYPE: Record<Variant, { heading: string; text: string; quote: string; list
 };
 
 export default function ContentBlocks({ blocks = [], variant = 'default' }: ContentBlocksProps) {
+  // The article's header image: the first image block, if nothing but text and headings comes before it
+  const first = blocks.findIndex((b) => b.type !== 'text' && b.type !== 'heading');
+  const lead = first >= 0 && blocks[first].type === 'image' ? first : -1;
   return (
     <>
       {blocks.map((block, index) => (
-        <ContentBlockView key={`${block.type}-${index}`} block={block} type={TYPE[variant]} />
+        <ContentBlockView key={`${block.type}-${index}`} block={block} type={TYPE[variant]} lead={index === lead} />
       ))}
     </>
   );
 }
 
-function ContentBlockView({ block, type }: { block: ContentBlock; type: (typeof TYPE)[Variant] }) {
+// The header image arrives whole (the user, 2026-11-27): fetched first, alongside the page's HTML, with
+// no grey placeholder fading out. An SVG is drawn as the file itself; a raster goes out as one small
+// AVIF/WebP, which the browser shows only once it has all of it, rather than a big PNG painting in strips
+function LeadImage({ src, alt }: { src: string; alt: string }) {
+  const svg = /\.svg(\?|$)/i.test(src);
+  preload(src, { as: 'image', fetchPriority: 'high' });
+  if (svg) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={src} alt={alt} width={1200} height={630} loading="eager" fetchPriority="high" decoding="sync" className="block w-full h-auto" />;
+  }
+  return <Image src={src} alt={alt} width={2400} height={1260} priority quality={80} sizes="(max-width: 860px) 100vw, 800px" className="block w-full h-auto" />;
+}
+
+function ContentBlockView({ block, type, lead }: { block: ContentBlock; type: (typeof TYPE)[Variant]; lead?: boolean }) {
   switch (block.type) {
     case 'heading':
       return (
@@ -69,14 +87,14 @@ function ContentBlockView({ block, type }: { block: ContentBlock; type: (typeof 
       return (
         // meta.vignette: the image fades into the page at its edges, like the demos' dotted ground
         <figure className={block.meta?.vignette ? 'my-6' : 'my-6 rounded-lg overflow-hidden'} data-vignette={block.meta?.vignette ? '' : undefined}>
-          <OptimizedImage
+          {lead ? <LeadImage src={block.content} alt={block.meta?.alt || ''} /> : <OptimizedImage
             src={block.content}
             alt={block.meta?.alt || ''}
             width={800}
             height={600}
             className="w-full h-auto"
             sizes="(max-width: 768px) 100vw, 50vw"
-          />
+          />}
           {block.meta?.caption && (
             <figcaption className="mt-2 text-xs text-gray-400">
               {block.meta.caption}
