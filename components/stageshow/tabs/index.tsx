@@ -182,7 +182,7 @@ function Scene({ s, compact }: { s: S; compact: boolean }) {
             const on = s.green ? c === '#50c810' : c === '#1a1a1a'
             const d = A.dot[c as keyof typeof A.dot]
             return (
-              <span key={c} className="tb-swatch" data-target={c === '#50c810' ? 'green' : undefined} data-cursor="hand">
+              <span key={c} className="tb-swatch" data-target={c === '#50c810' ? 'green' : c === '#1a1a1a' ? 'black' : undefined} data-cursor="hand">
                 <Layers show={on ? 1 : 0} items={[d.off, d.on]} />
               </span>
             )
@@ -587,6 +587,97 @@ export function AvatarsReduced() {
   return <Frame label="With reduced motion, bars fade in and out without moving" initial={{ ...base, hair: 'wavy' }} poster={{ ...base, hair: 'wavy', level: 2 }} script={reducedRun} reduced caption="With reduced motion on" />
 }
 
+/* ---- The same scenes, in the reader's hands (the user, 2026-11-29: "the tabs would be interactive components
+   for each example instead of mere videos") ----
+   Nothing is scripted here and there is no drawn cursor: the reader taps the bar and it does what the editor's
+   does. It is the same Scene the scripted versions draw, so the two can never drift apart; a tap is turned into
+   the next state by `press`, which holds the editor's rules (Hair opens over the main bar, Colour over Hair, a
+   bar's × closes that bar, tapping the muted bar brings it back, undo takes back the last change). Each example
+   starts where its scripted twin starts and says in one line what to try; Reset puts it back. */
+function press(s: S, t: string): S | null {
+  switch (t) {
+    case 'main-hair': return s.level === 0 ? { ...s, level: 1, enter: 'hair' } : { ...s, level: 0, enter: null, panel: false }
+    case 'close-hair': return { ...s, level: 0, enter: null, panel: false }
+    case 'colour': return s.level === 1 ? { ...s, level: 2, enter: 'colour' } : null
+    case 'close-colour': return { ...s, level: 1, enter: null, panel: false }
+    case 'tab-style': return { ...s, tab: 'style' }
+    case 'tab-wear': return { ...s, tab: 'wear' }
+    case 'hat-none': return { ...s, cap: false }
+    case 'hat-hat': return { ...s, cap: true }
+    case 'green': return { ...s, green: true }
+    case 'black': return { ...s, green: false }
+    case 'wheel': return s.level === 2 ? { ...s, panel: true } : null
+    case 'cell-green': return { ...s, green: true, panel: false }
+    case 'collapse': return { ...s, panel: false }
+    case 'undo': return s.cap ? { ...s, cap: false } : s.green ? { ...s, green: false } : s.hair !== 'bob' ? { ...s, hair: 'bob' } : null
+  }
+  return t.startsWith('hair-') ? { ...s, hair: t.slice(5) as Hair } : null
+}
+// what each control is called, for a screen reader (the scene draws them as unlabelled spans for the scripted versions)
+const NAMES: Record<string, string> = {
+  'main-hair': 'Hair', 'close-hair': 'Close the Hair bar', colour: 'Colour', 'close-colour': 'Close the Colour bar', 'tab-style': 'Style', 'tab-wear': 'Headwear',
+  'hat-none': 'No headwear', 'hat-hat': 'Hat', green: 'Green', black: 'Black', wheel: 'Every colour', 'cell-green': 'Green', collapse: 'Close the colours', undo: 'Undo',
+}
+type LiveProps = { start: S; label: string; hint: string; slow?: number; reduced?: boolean }
+function Live({ start, label, hint, slow = 1, reduced }: LiveProps) {
+  const [s, setS] = useState(start)
+  const [speed, setSpeed] = useState(slow)
+  const box = useRef<HTMLDivElement>(null)
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const apply = (next: S | null) => {
+    if (!next) return
+    clearTimeout(timer.current)
+    setS(next)
+    // "enter" only says a bar has just risen, so its options slide in; it is cleared once they have
+    if (next.enter) timer.current = setTimeout(() => setS((x) => ({ ...x, enter: null })), 900 * speed)
+  }
+  const act = (el: Element | null) => {
+    if (!el) return
+    // the muted bar under Colour is one target: tapping it anywhere brings it back into focus
+    if (s.level === 2 && !s.panel && el.closest('.tb-hair')) return apply(press(s, 'close-colour'))
+    const t = el.closest<HTMLElement>('[data-target]')?.dataset.target
+    if (t) apply(press(s, t))
+  }
+  useEffect(() => () => clearTimeout(timer.current), [])
+  useEffect(() => {
+    box.current?.querySelectorAll<HTMLElement>('[data-target]').forEach((el) => {
+      const t = el.dataset.target || ''
+      el.tabIndex = 0
+      el.setAttribute('role', 'button')
+      el.setAttribute('aria-label', NAMES[t] || t.replace(/^hair-/, 'Hairstyle: ').replace(/-/g, ' '))
+    })
+  })
+  // "enter" and an unset "panel" are not the reader's doing: only what they chose or opened counts as changed
+  const same = (x: S, y: S) => x.level === y.level && x.hair === y.hair && x.green === y.green && x.tab === y.tab && x.cap === y.cap && !!x.panel === !!y.panel
+  const changed = !same(s, start)
+  return (
+    <figure className="tb-figure tb-live" aria-label={label} style={{ '--t': speed } as CSSProperties}>
+      <div ref={box} className="tb-live__stage" onClick={(e) => act(e.target as Element)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(e.target as Element) } }}>
+        <Stage width={648} height={360} compact={{ below: 480, width: 358, height: 260 }} initial={start} className={'tb-card' + (reduced ? ' tb-reduced' : '')}>
+          {(_s, _rect, layout) => <Scene s={s} compact={layout === 'compact'} />}
+        </Stage>
+      </div>
+      <div className="tb-foot">
+        {slow > 1 && <SpeedMenu speed={speed} onPick={setSpeed} />}
+        <figcaption className="tb-caption">{hint}</figcaption>
+        <button type="button" className="tb-replay" disabled={!changed} onClick={() => { clearTimeout(timer.current); setS(start) }}>Reset</button>
+      </div>
+    </figure>
+  )
+}
+const LIVE: Record<string, LiveProps> = {
+  'tabs-live-stack': { start: base, label: 'The stack of bars, yours to work: Hair rises from the main bar, then Colour rises from Hair', hint: 'Try it: tap Hair, pick a style, then the colour tile.' },
+  'tabs-live-rest': { start: base, label: 'The main bar at rest: tapping Hair opens its bar, its × closes it', hint: 'Tap Hair to open its bar. The × closes it.' },
+  'tabs-live-tabs': { start: tabsStart, label: 'Switching between Style and Headwear inside the Hair bar', hint: 'Switch to Headwear and put the hat on. The bar widens for its colour.' },
+  'tabs-live-rise': { start: base, label: 'Hair growing in place over the main bar, then sinking back', hint: 'Tap Hair, then its ×.', slow: 3 },
+  'tabs-live-room': { start: roomStart, label: 'Colour rises, Hair slides down and the main bar folds into the tray', hint: 'Tap the colour tile at the end of the bar.', slow: 3 },
+  'tabs-live-muted': { start: mutedStart, label: 'The bar in focus, the muted bar under it and the tray', hint: 'Tap the muted bar to bring it back.' },
+  'tabs-live-close': { start: closeStart, label: 'Each bar sinks back behind the one under it as it closes', hint: 'Close Colour, then Hair.', slow: 2 },
+  'tabs-live-panel': { start: panelStart, label: 'Every colour at once: the Colour bar grows into a panel over both bars', hint: 'Tap the colour wheel to see every colour, then pick one.' },
+  'tabs-live-reduced': { start: { ...base, hair: 'wavy' }, label: 'With reduced motion, bars fade in and out without moving', hint: 'With reduced motion on. Tap Hair, then the colour tile.', reduced: true },
+}
+const liveDemos = Object.fromEntries(Object.entries(LIVE).map(([id, p]) => [id, () => <Live {...p} />])) as Record<string, () => ReactNode>
+
 export const TABS_DEMOS: Record<string, () => ReactNode> = {
   'tabs-rest': AvatarsRest,
   'tabs-rise': AvatarsRise,
@@ -597,4 +688,5 @@ export const TABS_DEMOS: Record<string, () => ReactNode> = {
   'tabs-stack': AvatarsStack,
   'tabs-tabs': AvatarsTabs,
   'tabs-muted': AvatarsMuted,
+  ...liveDemos,
 }
