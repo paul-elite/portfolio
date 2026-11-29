@@ -18,6 +18,7 @@ const CARD_ONLY = 'search-interfaces';
 // without one keeps the site's own
 const OG: Record<string, string> = {
   'tabs-that-stack': '/og/tabs-that-stack.png?v=3', // v3: the user's collage, rows evenly spaced (2026-11-27)
+  'tabs-that-stack-live': '/og/tabs-that-stack.png?v=3', // the hands-on copy shares its image (the user, 2026-11-29)
 };
 const SITE = 'https://paulelite.com';
 
