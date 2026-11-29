@@ -204,8 +204,9 @@
 .spwDiscWrap { position: relative; display: block; width: 44px; height: 44px; flex: 0 0 auto; }
 .spwMark {
   position: absolute;
-  right: -3px;
-  bottom: -3px;
+  /* pulled in from -3px (2026-11-28), so it sits on the disc and doesn't hang off its corner */
+  right: 0;
+  bottom: 0;
   width: 16px;
   height: 16px;
   border-radius: 50%;
