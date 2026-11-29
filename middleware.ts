@@ -5,9 +5,9 @@ import { NextResponse, type NextRequest } from 'next/server';
 // files pass through as they are. Its pages under /store on paulelite.com move to the shop's address,
 // so each page has one address.
 // The shop is moving to paulelite.shop (2026-11-29). Every address in SHOP_HOSTS serves the shop at its root.
-// SHOP is the one the others send people to: it stays shop.paulelite.com until paulelite.shop's DNS points at
-// this Worker, then becomes 'paulelite.shop' (and the old address will redirect to it, see below).
-const SHOP: string = 'shop.paulelite.com';
+// SHOP is the one the others send people to: paulelite.shop since 2026-11-29, when its DNS went live at
+// this Worker. The older addresses redirect to it (see below).
+const SHOP: string = 'paulelite.shop';
 const SHOP_HOSTS = new Set(['paulelite.shop', 'www.paulelite.shop', 'shop.paulelite.com']);
 const PASS = /^\/(api|_next|favicon\.ico|icon\.png|apple-icon\.png|robots\.txt|sitemap\.xml)(\/|$)|\.[a-z0-9]{2,5}$/i;
 

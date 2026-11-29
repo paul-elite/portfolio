@@ -8,7 +8,7 @@ import { headers } from 'next/headers';
 // The shop is moving to its own domain, paulelite.shop (the user, 2026-11-29). Both addresses serve the shop
 // at their root, so it works on the new one the moment its DNS points here; middleware.ts holds which of them
 // the others redirect to.
-export const SHOP_HOST = 'shop.paulelite.com';
+export const SHOP_HOST = 'paulelite.shop';
 export const SHOP_HOSTS = ['paulelite.shop', 'www.paulelite.shop', 'shop.paulelite.com'];
 
 export const isShopHost = (host: string | null | undefined) => {
