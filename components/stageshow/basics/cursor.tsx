@@ -10,6 +10,7 @@ import './basics.css'
 // edge it is the resize arrows, and the edge moves. Then each thing is put back the way it was moved, so the
 // loop's reset has causes.
 //
+// (The edge is dragged with the resize arrows kept: a plain drag would close the hand on it.)
 // The cursors are the kit's macOS set (cursor style "real"), switched by each element's own data-cursor as the
 // pointer crosses its edge: nothing here draws a cursor by hand. Real strings: the readout's names and lines,
 // the button, the field's word, the card's name.
@@ -70,7 +71,7 @@ async function script(a: Act<S>) {
   await a.set({ read: 5 })
   await a.wait(800)
   const e = a.rect('edge')
-  await a.drag({ x: e.x + e.width / 2 - 44, y: e.y + e.height * 0.4 }, (at, from) => a.put({ side: SIDE + (from.x - at.x) }), { duration: 800 })
+  await a.drag({ x: e.x + e.width / 2 - 44, y: e.y + e.height * 0.4 }, (at, from) => a.put({ side: SIDE + (from.x - at.x) }), { duration: 800, cursor: 'preserve' })
   await a.wait(700)
   await a.move(REST)
   await a.set({ read: 0 })
@@ -80,7 +81,7 @@ async function script(a: Act<S>) {
   a.mark('reset')
   await a.move({ at: 'edge', x: 0.5, y: 0.4 })
   const e2 = a.rect('edge')
-  await a.drag({ x: e2.x + e2.width / 2 + 44, y: e2.y + e2.height * 0.4 }, (at, from) => a.put({ side: SIDE + 44 + (from.x - at.x) }), { duration: 500 })
+  await a.drag({ x: e2.x + e2.width / 2 + 44, y: e2.y + e2.height * 0.4 }, (at, from) => a.put({ side: SIDE + 44 + (from.x - at.x) }), { duration: 500, cursor: 'preserve' })
   await a.move({ at: 'card', x: 0.5, y: 0.5 })
   const c2 = a.rect('card')
   await a.drag({ x: c2.x + c2.width / 2 - step, y: c2.y + c2.height / 2 }, (at, from) => a.put({ dx: at.x - from.x }), { duration: 600 })
