@@ -140,9 +140,48 @@ const ARTICLES = [
       t("That idea of yours? It doesn’t need eighteen weeks. It needs eight, and the courage to leave the rest for later. This right here friends, is how things get built."),
     ],
   },
+  {
+    slug: "cursor-states",
+    title: "Cursor states",
+    description: "The arrow, the hand, the I-beam and the rest: what each cursor promises, and how to choose the right one",
+    blocks: [
+      t("Before anybody clicks anything in your interface, something has already told them what will happen. It’s about sixteen pixels tall and most designers never think about it."),
+      t("The cursor."),
+      t("Every time it changes shape, it’s making a promise. The hand says “this goes somewhere”. The I-beam says “you can type here”. ==The cursor is the smallest piece of feedback in your interface, and the first one people see.== So let’s talk about its states."),
+      demo("basics-cursor"),
+      h("The arrow means nothing is happening"),
+      t("The default arrow is the resting state. It says there’s nothing here to act on, or at least nothing special. Most of your screen should show the arrow, and that’s fine. If the cursor is changing every few pixels, the interface feels nervous."),
+      t("In code it’s `cursor: default`. You rarely have to set it. You mostly have to stop other things from overriding it."),
+      h("The pointing hand means it goes somewhere"),
+      t("The hand, `cursor: pointer`, was made for links. It says: click this and you’ll be taken somewhere. On the web it grew to cover almost anything clickable, buttons included."),
+      t("Here’s where designers argue. On a Mac or Windows desktop, buttons keep the arrow. A button already looks like a button, so the system doesn’t repeat itself. On the web, people expect the hand on buttons too, and a button without it can feel broken. Which one is right? Pick one for your product and never mix them. The mixing is the mistake, not the choice."),
+      t("Mind you, the hand is a promise. Put it on something that does nothing when clicked and you’ve lied to the user in sixteen pixels."),
+      h("The I-beam means text"),
+      t("The thin I-beam, `cursor: text`, shows up over anything you can type into or select. Its shape is the point: thin enough to fit between two letters, so you can place it exactly."),
+      t("Two rules. Every text field gets it, including the padding inside the field, not just the line of text. And text people might want to copy, like an order number or an address, should allow it too. Remember the last time you couldn’t select an error message to paste it into Google? Not fun."),
+      h("The open hand and the closed hand"),
+      t("These two are a pair. The open hand, `cursor: grab`, says “this can be picked up”. The moment you press, it closes into `cursor: grabbing`, which says “you’re holding it”. Let go and it opens again."),
+      t("Watch the card in the demo. The hand closes exactly when the card lifts, and the card lifts a little with a shadow under it. The cursor and the object agree with each other. That agreement is what makes dragging feel physical."),
+      t("Use them for things that move freely: cards on a board, a map, a canvas. Skip the open hand and people won’t know they can drag at all."),
+      h("The resize arrows"),
+      t("Hover over the edge of a panel and the cursor becomes a double arrow, `cursor: ew-resize` for left and right, `ns-resize` for up and down. It says “this edge moves”, and it tells you which way."),
+      t("The trick is the size of the area that triggers it. The line between two panels is one pixel wide. Nobody can hit one pixel. So the line you see is thin, but the area that answers to the mouse is wider, about `8px`. Simply put: draw it thin, make it easy to grab."),
+      h("Not allowed, and busy"),
+      t("Two more worth knowing. `cursor: not-allowed`, the circle with a line through it, goes on things that are disabled. Use it carefully. It tells people they can’t, but not why. A short line of text explaining what’s missing does more than any cursor."),
+      t("Then there’s waiting. `cursor: progress` is the arrow with a small spinner: something is loading, but you can carry on. `cursor: wait` is the full spinner: please hold. If your interface needs the second one often, the cursor isn’t the problem."),
+      h("The cursor is not enough by itself"),
+      t("Here’s the part people forget. Phones and tablets have no cursor. Nothing hovers. Half your users will never see any of this."),
+      t("So the cursor is a second voice, never the only one. A button has to look pressable without it. A draggable card needs a grip. A link needs to look like a link. The cursor confirms what the design already said. If the cursor is the only clue, the design hasn’t done its job."),
+      h("So, where do you start?"),
+      t("Open your product and move the mouse slowly across one screen. Just watch the cursor. Does it change over everything you can act on? Does it stay calm over everything you can’t? Does it ever promise something that doesn’t happen?"),
+      t("It takes two minutes, and you’ll find something. Every. Single. Time. This right here friends, is what attention to detail looks like."),
+    ],
+  },
 ];
 
-for (const a of ARTICLES) {
+// a slug after the env file writes only that article: node scripts/basics-articles.mjs .env.local cursor-states
+const only = process.argv[3];
+for (const a of ARTICLES.filter((x) => !only || x.slug === only)) {
   const row = { slug: a.slug, title: a.title, description: a.description, year: "2026-11-28", role: "Writing", tags: ["draft", "no-rules"], blocks: a.blocks };
   const r = await fetch(`${url}/rest/v1/projects?on_conflict=slug`, { method: "POST", headers: { apikey: key, Authorization: `Bearer ${key}`, "content-type": "application/json", Prefer: "resolution=merge-duplicates,return=representation" }, body: JSON.stringify(row) });
   const j = await r.json();
