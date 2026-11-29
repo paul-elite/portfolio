@@ -31,6 +31,12 @@ type S = {
   tab: 'style' | 'wear'
   cap: boolean
   panel?: boolean // every colour at once: the Colour bar grown into a panel over both bars
+  // Only the hands-on versions set these (the scripted ones never do, so they draw exactly as before):
+  bare?: boolean // no hair: the None tile is the chosen one
+  wear?: 'hat' | 'hijab' // which headwear is on, when cap is true (the hat, unless said)
+  tone?: string // the colour chosen, any of them; without it the colour is black, or green when `green`
+  canUndo?: boolean // the reader's own history, in place of counting differences from the start
+  canRedo?: boolean
 }
 const base: S = { level: 0, enter: null, hair: 'bob', green: false, tab: 'style', cap: false }
 
@@ -132,14 +138,23 @@ function Crumb({ open, tab }: { open: boolean; tab: 'style' | 'wear' }) {
   )
 }
 
+// The editor's art is drawn in its green; for any other colour the reader picks, the same drawing is recoloured
+const tint = (svg: string, to: string) => svg.replace(/#50c810/gi, to)
+const BLACK = '#1a1a1a', GREEN = '#50c810'
+// the Colour tile's ring is a baked picture in black, green and pink; any other colour gets the same ring, drawn
+const ring = (c: string) => `<svg viewBox="0 0 40 40" width="100%" height="100%" aria-hidden="true"><circle cx="20" cy="20" r="9.5" fill="#fff" stroke="${c}" stroke-width="5.5"/><circle cx="20" cy="20" r="12.6" fill="none" stroke="rgba(0,0,0,.12)" stroke-width=".8"/></svg>`
+
 function Scene({ s, compact }: { s: S; compact: boolean }) {
   const z = sizes(compact)
   const hairPos = s.level === 0 ? 'under' : s.level === 1 ? 'top' : 'below'
   const colourPos = s.level === 2 ? 'top' : 'under'
   const mainPos = s.level === 2 ? 'tray' : 'floor'
-  const edits = (s.hair !== 'bob' ? 1 : 0) + (s.green ? 1 : 0) + (s.cap ? 1 : 0)
+  const edits = s.canUndo ?? ((s.hair !== 'bob' ? 1 : 0) + (s.green ? 1 : 0) + (s.cap ? 1 : 0) > 0)
+  const tone = s.tone ?? (s.green ? GREEN : BLACK)
+  const other = tone !== BLACK && tone !== GREEN // a colour the scripted versions never use
+  const worn = s.cap ? s.wear ?? 'hat' : null
   const hw = hairWidth(s, z)
-  const g = s.green ? 1 : 0
+  const g = tone === BLACK ? 0 : 1 // 0: the colour is black · 1: green, or any colour the reader picked (the green drawing, recoloured)
   return (
     // Which way the stack is moving, so its bars can go one at a time: opening Colour, the main bar
     // folds, then Hair slides down, then Colour rises; closing it, the same steps run backwards
@@ -154,7 +169,7 @@ function Scene({ s, compact }: { s: S; compact: boolean }) {
             <div key={r} className="tb-grid__row">
               {row.map((fill, c) => {
                 const green = r === GREEN_AT.row && c === GREEN_AT.col
-                return <span key={c} className="tb-cell" style={{ background: green ? '#50c810' : fill }} data-target={green ? 'cell-green' : undefined} data-cursor="hand" />
+                return <span key={c} className="tb-cell" style={{ background: green ? '#50c810' : fill }} data-target={green ? 'cell-green' : 'cell-' + fill} data-cursor="hand" />
               })}
             </div>
           ))}
@@ -168,7 +183,7 @@ function Scene({ s, compact }: { s: S; compact: boolean }) {
       {/* Colour: rises from behind Hair */}
       <div className="tb-bar tb-colour" data-pos={colourPos} data-enter={s.enter === 'colour' || undefined} style={{ width: colourWidth(z), '--w': colourWidth(z) + 'px' } as CSSProperties}>
         <div className="tb-tools">
-          <span className="tb-tool" data-cursor="hand">
+          <span className="tb-tool" data-target="shades" data-cursor="hand">
             <span className="tb-layers" aria-hidden>
               <span data-on={!s.green || undefined}><Cluster fills={SHADES_BLACK} /></span>
               <span data-on={s.green || undefined}><Cluster fills={SHADES_GREEN} /></span>
@@ -179,17 +194,17 @@ function Scene({ s, compact }: { s: S; compact: boolean }) {
         <span className="tb-sep" />
         <div className="tb-row tb-swatches">
           {z.swatches.map((c) => {
-            const on = s.green ? c === '#50c810' : c === '#1a1a1a'
+            const on = c === tone
             const d = A.dot[c as keyof typeof A.dot]
             return (
-              <span key={c} className="tb-swatch" data-target={c === '#50c810' ? 'green' : c === '#1a1a1a' ? 'black' : undefined} data-cursor="hand">
+              <span key={c} className="tb-swatch" data-target={c === '#50c810' ? 'green' : c === '#1a1a1a' ? 'black' : 'sw-' + c} data-cursor="hand">
                 <Layers show={on ? 1 : 0} items={[d.off, d.on]} />
               </span>
             )
           })}
         </div>
         <span className="tb-sep" />
-        <span className="tb-close tb-expand" data-cursor="hand"><Expand /></span>
+        <span className="tb-close tb-expand" data-target="expand" data-cursor="hand"><Expand /></span>
         <span className="tb-close" data-target="close-colour" data-cursor="hand"><Close /></span>
       </div>
 
@@ -202,27 +217,27 @@ function Scene({ s, compact }: { s: S; compact: boolean }) {
         <div className="tb-rows">
           <div className="tb-row" data-on={s.tab === 'style' || undefined}>
             {/* None comes first and never scrolls, as in the editor */}
-            <span className="tb-opt" data-cursor="hand"><None /></span>
+            <span className="tb-opt" data-on={s.bare || undefined} data-target={s.tab === 'style' ? 'hair-none' : undefined} data-cursor="hand"><None /></span>
             {z.hairs.map((h) => (
-              <span key={h} className="tb-opt" data-on={s.hair === h || undefined} data-target={s.tab === 'style' ? 'hair-' + h : undefined} data-cursor="hand">
+              <span key={h} className="tb-opt" data-on={(!s.bare && s.hair === h) || undefined} data-target={s.tab === 'style' ? 'hair-' + h : undefined} data-cursor="hand">
                 {/* only the chosen style wears the hair colour; the rest stay grey */}
-                <Layers show={s.hair === h ? 1 + g : 0} items={[A.hairTiles.black[h], A.hairTiles.ink[h], A.hairTiles.green[h]]} />
+                <Layers show={!s.bare && s.hair === h ? 1 + g : 0} items={[A.hairTiles.black[h], A.hairTiles.ink[h], other ? tint(A.hairTiles.green[h], tone) : A.hairTiles.green[h]]} />
               </span>
             ))}
           </div>
           <div className="tb-row" data-on={s.tab === 'wear' || undefined}>
             <span className="tb-opt" data-on={!s.cap || undefined} data-target={s.tab === 'wear' ? 'hat-none' : undefined} data-cursor="hand"><None /></span>
             {z.hats.map((h) => (
-              <span key={h} className="tb-opt" data-on={(s.cap && h === 'hat') || undefined} data-target={s.tab === 'wear' ? 'hat-' + h : undefined} data-cursor="hand">
+              <span key={h} className="tb-opt" data-on={worn === h || undefined} data-target={s.tab === 'wear' ? 'hat-' + h : undefined} data-cursor="hand">
                 {/* the chosen hat wears the headwear colour; the rest stay grey */}
-                {h === 'hat' ? <Layers show={s.cap ? 1 : 0} items={[A.hatTiles.hat, A.hatTiles.hatOn]} /> : <Svg src={A.hatTiles[h]} />}
+                {h === 'hat' ? <Layers show={worn === 'hat' ? 1 : 0} items={[A.hatTiles.hat, A.hatTiles.hatOn]} /> : <Layers show={worn === h ? 1 : 0} items={[A.hatTiles[h], A.hatTiles[h].replace(/#9ea1a9/gi, '#f70492')]} />}
               </span>
             ))}
           </div>
         </div>
         {/* No label: the options beside it are unlabelled icons, so the Colour tile matches them */}
         <span className="tb-more" aria-label="Colour" data-show={s.tab === 'style' || s.cap || undefined} data-on={s.level === 2 || undefined} data-target="colour" data-cursor="hand">
-          <Layers className="tb-more__art" show={s.tab === 'wear' ? 2 : g} items={[A.wheel.black, A.wheel.green, A.wheel.pink]} />
+          <Layers className="tb-more__art" show={s.tab === 'wear' ? 2 : g ? 1 : 0} items={[A.wheel.black, other ? ring(tone) : A.wheel.green, A.wheel.pink]} />
         </span>
         <span className="tb-sep" />
         <span className="tb-close" data-target="close-hair" data-cursor="hand"><Close /></span>
@@ -232,13 +247,13 @@ function Scene({ s, compact }: { s: S; compact: boolean }) {
       <div className="tb-bar tb-main" data-pos={mainPos} style={{ width: z.main }}>
         <div className="tb-history">
           <span className="tb-hist" data-off={!edits || undefined} data-target="undo" data-cursor={edits ? 'hand' : 'pointer'}><Undo /></span>
-          <span className="tb-hist" data-off data-cursor="pointer"><Undo redo /></span>
+          <span className="tb-hist" data-off={!s.canRedo || undefined} data-target="redo" data-cursor="pointer"><Undo redo /></span>
         </div>
         <span className="tb-groove" />
         <div className="tb-cats">
           <span className="tb-ind" data-on={s.level > 0 || undefined} />
           {(['face', 'hair', 'outfit', 'color'] as const).map((k) => (
-            <span key={k} className="tb-cat" data-k={k} data-on={(s.level > 0 && k === 'hair') || undefined} data-target={k === 'hair' ? 'main-hair' : undefined} data-cursor="hand">
+            <span key={k} className="tb-cat" data-k={k} data-on={(s.level > 0 && k === 'hair') || undefined} data-target={k === 'hair' ? 'main-hair' : 'cat-' + k} data-cursor="hand">
               {k === 'hair'
                 ? <Layers className="tb-cat__art" show={s.level > 0 ? 1 : 0} items={[A.bar.hair, A.bar.hairOn]} />
                 : k === 'color'
@@ -251,7 +266,7 @@ function Scene({ s, compact }: { s: S; compact: boolean }) {
           ))}
         </div>
         <span className="tb-groove" />
-        <span className="tb-hist tb-more-btn" data-cursor="hand"><More /></span>
+        <span className="tb-hist tb-more-btn" data-target="more" data-cursor="hand"><More /></span>
       </div>
     </div>
   )
@@ -595,6 +610,7 @@ export function AvatarsReduced() {
    bar's × closes that bar, tapping the muted bar brings it back, undo takes back the last change). Each example
    starts where its scripted twin starts and says in one line what to try; Reset puts it back. */
 function press(s: S, t: string): S | null {
+  const colour = (c: string): S => ({ ...s, tone: c, green: c.toLowerCase() === GREEN })
   switch (t) {
     case 'main-hair': return s.level === 0 ? { ...s, level: 1, enter: 'hair' } : { ...s, level: 0, enter: null, panel: false }
     case 'close-hair': return { ...s, level: 0, enter: null, panel: false }
@@ -602,65 +618,93 @@ function press(s: S, t: string): S | null {
     case 'close-colour': return { ...s, level: 1, enter: null, panel: false }
     case 'tab-style': return { ...s, tab: 'style' }
     case 'tab-wear': return { ...s, tab: 'wear' }
+    case 'hair-none': return { ...s, bare: true }
     case 'hat-none': return { ...s, cap: false }
-    case 'hat-hat': return { ...s, cap: true }
-    case 'green': return { ...s, green: true }
-    case 'black': return { ...s, green: false }
-    case 'wheel': return s.level === 2 ? { ...s, panel: true } : null
-    case 'cell-green': return { ...s, green: true, panel: false }
+    case 'hat-hat': return { ...s, cap: true, wear: 'hat' }
+    case 'hat-hijab': return { ...s, cap: true, wear: 'hijab' }
+    case 'green': return colour(GREEN)
+    case 'black': return colour(BLACK)
+    case 'wheel': case 'expand': return s.level === 2 ? { ...s, panel: true } : null
+    case 'cell-green': return { ...colour(GREEN), panel: false }
     case 'collapse': return { ...s, panel: false }
-    case 'undo': return s.cap ? { ...s, cap: false } : s.green ? { ...s, green: false } : s.hair !== 'bob' ? { ...s, hair: 'bob' } : null
   }
-  return t.startsWith('hair-') ? { ...s, hair: t.slice(5) as Hair } : null
+  if (t.startsWith('hair-')) return { ...s, bare: false, hair: t.slice(5) as Hair }
+  if (t.startsWith('sw-')) return colour(t.slice(3))
+  if (t.startsWith('cell-')) return { ...colour(t.slice(5)), panel: false }
+  return null
 }
+// Controls the editor has that these examples do not go into: pressing one says so, in place of the tip, for a moment
+const ELSEWHERE: Record<string, string> = {
+  'cat-face': 'Face opens its own bar in the editor. This example stays with Hair.',
+  'cat-outfit': 'Outfit opens its own bar in the editor. This example stays with Hair.',
+  'cat-color': 'Frame opens its own bar in the editor. This example stays with Hair.',
+  more: 'That menu saves and shares the avatar in the editor.',
+  shades: 'In the editor that offers lighter and darker shades of the colour.',
+}
+// the reader's look: what undo and redo step through (opening and closing bars is not an edit)
+type Look = Pick<S, 'hair' | 'bare' | 'cap' | 'wear' | 'tone' | 'green'>
+const lookOf = (s: S): Look => ({ hair: s.hair, bare: s.bare, cap: s.cap, wear: s.wear, tone: s.tone, green: s.green })
+const sameLook = (a: Look, b: Look) => a.hair === b.hair && !!a.bare === !!b.bare && a.cap === b.cap && (a.cap ? (a.wear ?? 'hat') === (b.wear ?? 'hat') : true) && (a.tone ?? (a.green ? GREEN : BLACK)) === (b.tone ?? (b.green ? GREEN : BLACK))
 // what each control is called, for a screen reader (the scene draws them as unlabelled spans for the scripted versions)
 const NAMES: Record<string, string> = {
   'main-hair': 'Hair', 'close-hair': 'Close the Hair bar', colour: 'Colour', 'close-colour': 'Close the Colour bar', 'tab-style': 'Style', 'tab-wear': 'Headwear',
-  'hat-none': 'No headwear', 'hat-hat': 'Hat', green: 'Green', black: 'Black', wheel: 'Every colour', 'cell-green': 'Green', collapse: 'Close the colours', undo: 'Undo',
+  'hat-none': 'No headwear', 'hat-hat': 'Hat', 'hat-hijab': 'Hijab', 'hair-none': 'No hair', expand: 'Every colour', redo: 'Redo', more: 'More', shades: 'Shades', 'cat-face': 'Face', 'cat-outfit': 'Outfit', 'cat-color': 'Frame', green: 'Green', black: 'Black', wheel: 'Every colour', 'cell-green': 'Green', collapse: 'Close the colours', undo: 'Undo',
 }
 type LiveProps = { start: S; label: string; hint: string; slow?: number; reduced?: boolean }
 function Live({ start, label, hint, slow = 1, reduced }: LiveProps) {
   const [s, setS] = useState(start)
   const [speed, setSpeed] = useState(slow)
+  const [past, setPast] = useState<Look[]>([])
+  const [future, setFuture] = useState<Look[]>([])
+  const [aside, setAside] = useState('') // said in place of the tip for a moment, when a control leads out of the example
   const box = useRef<HTMLDivElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const quiet = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const apply = (next: S | null) => {
     if (!next) return
     clearTimeout(timer.current)
+    if (!sameLook(lookOf(s), lookOf(next))) { setPast((p) => [...p, lookOf(s)]); setFuture([]) }
     setS(next)
     // "enter" only says a bar has just risen, so its options slide in; it is cleared once they have
     if (next.enter) timer.current = setTimeout(() => setS((x) => ({ ...x, enter: null })), 900 * speed)
+  }
+  const step = (from: Look[], setFrom: (l: Look[]) => void, to: Look[], setTo: (l: Look[]) => void) => {
+    if (!from.length) return
+    setTo([...to, lookOf(s)]); setFrom(from.slice(0, -1)); setS({ ...s, ...from[from.length - 1] })
   }
   const act = (el: Element | null) => {
     if (!el) return
     // the muted bar under Colour is one target: tapping it anywhere brings it back into focus
     if (s.level === 2 && !s.panel && el.closest('.tb-hair')) return apply(press(s, 'close-colour'))
     const t = el.closest<HTMLElement>('[data-target]')?.dataset.target
-    if (t) apply(press(s, t))
+    if (!t) return
+    if (t === 'undo') return step(past, setPast, future, setFuture)
+    if (t === 'redo') return step(future, setFuture, past, setPast)
+    if (ELSEWHERE[t]) { setAside(ELSEWHERE[t]); clearTimeout(quiet.current); quiet.current = setTimeout(() => setAside(''), 3200); return }
+    apply(press(s, t))
   }
-  useEffect(() => () => clearTimeout(timer.current), [])
+  useEffect(() => () => { clearTimeout(timer.current); clearTimeout(quiet.current) }, [])
   useEffect(() => {
     box.current?.querySelectorAll<HTMLElement>('[data-target]').forEach((el) => {
       const t = el.dataset.target || ''
       el.tabIndex = 0
       el.setAttribute('role', 'button')
-      el.setAttribute('aria-label', NAMES[t] || t.replace(/^hair-/, 'Hairstyle: ').replace(/-/g, ' '))
+      el.setAttribute('aria-label', NAMES[t] || t.replace(/^hair-/, 'Hairstyle: ').replace(/^(sw|cell)-/, 'Colour ').replace(/-/g, ' '))
     })
   })
-  // "enter" and an unset "panel" are not the reader's doing: only what they chose or opened counts as changed
-  const same = (x: S, y: S) => x.level === y.level && x.hair === y.hair && x.green === y.green && x.tab === y.tab && x.cap === y.cap && !!x.panel === !!y.panel
-  const changed = !same(s, start)
+  const changed = s.level !== start.level || s.tab !== start.tab || !!s.panel !== !!start.panel || !sameLook(lookOf(s), lookOf(start))
   return (
     <figure className="tb-figure tb-live" aria-label={label} style={{ '--t': speed } as CSSProperties}>
       <div ref={box} className="tb-live__stage" onClick={(e) => act(e.target as Element)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(e.target as Element) } }}>
         <Stage width={648} height={360} compact={{ below: 480, width: 358, height: 260 }} initial={start} className={'tb-card' + (reduced ? ' tb-reduced' : '')}>
-          {(_s, _rect, layout) => <Scene s={s} compact={layout === 'compact'} />}
+          {(_s, _rect, layout) => <Scene s={{ ...s, canUndo: past.length > 0, canRedo: future.length > 0 }} compact={layout === 'compact'} />}
         </Stage>
       </div>
       <div className="tb-foot">
         {slow > 1 && <SpeedMenu speed={speed} onPick={setSpeed} />}
-        <figcaption className="tb-caption">{hint}</figcaption>
-        <button type="button" className="tb-replay" disabled={!changed} onClick={() => { clearTimeout(timer.current); setS(start) }}>Reset</button>
+        {/* the tip stays; a control that leads out of the example borrows its line for a moment */}
+        <figcaption className="tb-caption" aria-live="polite">{aside || hint}</figcaption>
+        <button type="button" className="tb-replay" disabled={!changed && !past.length} onClick={() => { clearTimeout(timer.current); setS(start); setPast([]); setFuture([]); setAside('') }}>Reset</button>
       </div>
     </figure>
   )
