@@ -5,7 +5,9 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 // Server only: the API key and webhook secret never reach the browser.
 // Money is a decimal string ("19.00") with an ISO 4217 currency, never minor units.
 
-const API_BASE = process.env.BACHS_API_BASE || 'https://sandbox-api.bachs.io';
+// The key says which Bachs it belongs to: a live key (sk_live_) is only accepted by the live API, a sandbox key
+// only by the sandbox. BACHS_API_BASE overrides both.
+const API_BASE = process.env.BACHS_API_BASE || ((process.env.BACHS_API_KEY || '').startsWith('sk_live_') ? 'https://api.bachs.io' : 'https://sandbox-api.bachs.io');
 
 export const hasBachsConfig = Boolean(process.env.BACHS_API_KEY && process.env.BACHS_WEBHOOK_SECRET);
 
