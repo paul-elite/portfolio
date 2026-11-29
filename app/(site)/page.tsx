@@ -3,6 +3,7 @@ import { getSiteConfig, getPortfolioContent, getPublicAppearances } from '@/lib/
 import { typeInfo } from '@/lib/appearances';
 import SpotifyNow from '@/components/home/SpotifyNow';
 import GlitchName from '@/components/home/GlitchName';
+import Designeer from '@/components/home/Designeer';
 import { getFeatured } from '@/lib/featured';
 import s from '@/components/home/benji.module.css';
 
@@ -69,7 +70,9 @@ export default async function Home() {
         </header>
 
         <div className={s.bio}>
-          {bio.map((p, i) => <p key={i}>{p}</p>)}
+          {/* The first paragraph of the bio gave way to the dictionary entry (the user, 2026-11-28); the rest follow */}
+          <Designeer />
+          {bio.slice(1).map((p, i) => <p key={i}>{p}</p>)}
           <p>
             You can see my work across{' '}
             <Link className={s.link} href="/projects">Projects</Link>,{' '}

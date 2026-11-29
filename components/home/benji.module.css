@@ -323,3 +323,54 @@
     transition-timing-function: ease;
   }
 }
+
+/* ---- "designeer", as a dictionary entry (Designeer.tsx): the word dark, its pronunciation and part of
+   speech in the text's grey, a small round button that says it, then the meaning ---- */
+.dict { padding-top: 1rem; }
+.bio .dict p { padding-top: 0; }
+.dictHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.dictWord {
+  font-style: normal;
+  color: #111;
+  -webkit-text-stroke: 0.3px currentColor;
+}
+.dictIpa {
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Lucida Sans Unicode", sans-serif;
+  letter-spacing: 0.01em;
+}
+.dictPos { font-style: italic; }
+.dictSay {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.05);
+  color: #111;
+  cursor: pointer;
+  transition: background-color 160ms ease, transform 120ms ease-out;
+}
+/* a 44px target around the 22px button */
+.dictSay::before { content: ''; position: absolute; inset: -11px; }
+.dictSay:hover { background: rgba(0, 0, 0, 0.09); }
+.dictSay:active { transform: scale(0.95); }
+.dictSay:focus-visible { outline: 2px solid #1084fe; outline-offset: 2px; }
+.dictWave { opacity: 0.45; transition: opacity 160ms ease; }
+.dictSay[data-on] .dictWave { animation: dict-wave 700ms ease-in-out infinite; }
+.dictSay[data-on] .dictWave + .dictWave { animation-delay: 160ms; }
+@keyframes dict-wave { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+.dictDef { color: rgba(0, 0, 0, 0.62); }
+.dictNum { margin-right: 0.6em; color: rgba(0, 0, 0, 0.4); font-variant-numeric: tabular-nums; }
+.dictFrom i { font-style: italic; }
+@media (prefers-reduced-motion: reduce) {
+  .dictSay { transition: none; }
+  .dictSay[data-on] .dictWave { animation: none; opacity: 1; }
+}
