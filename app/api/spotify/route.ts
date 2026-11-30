@@ -64,6 +64,7 @@ export async function GET() {
             lastPlayed: {
               title: track.name,
               artist: track.artists.map((a: { name: string }) => a.name).join(', '),
+              songUrl: track.external_urls?.spotify,
             },
           });
         }

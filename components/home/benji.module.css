@@ -261,6 +261,22 @@
   font-size: 13px;
   text-decoration: none;
 }
+/* "last listened to <song> by <artist>": grey at rest; on hover the song and artist turn black,
+   the words around them stay grey, and the whole line is underlined (it opens the song on Spotify) */
+.spwLast {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-underline-offset: 2px;
+  text-decoration-thickness: 1px;
+}
+.spwInk { transition: color 150ms ease; }
+@media (hover: hover) {
+  .spwLast:hover { text-decoration-line: underline; }
+  .spwLast:hover .spwInk { color: #000; }
+}
+.spwLast:focus-visible { text-decoration-line: underline; outline: none; }
+.spwLast:focus-visible .spwInk { color: #000; }
 @media (prefers-reduced-motion: reduce) {
   .spwSpin img { animation: none; }
 }

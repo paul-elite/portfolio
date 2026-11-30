@@ -16,6 +16,7 @@ interface SpotifyData {
   lastPlayed?: {
     title: string;
     artist: string;
+    songUrl?: string;
   };
 }
 

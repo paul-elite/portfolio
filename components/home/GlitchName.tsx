@@ -36,6 +36,8 @@ function scrambleColor() {
 export default function GlitchName({ name, className }: { name: string; className?: string }) {
   const [done, setDone] = useState(false);
   const [cells, setCells] = useState<{ ch: string; color?: string }[]>([]);
+  // each play: a number to restart the effect, and where it starts from (0..1 across the name, or none = random order)
+  const [run, setRun] = useState<{ n: number; from: number | null }>({ n: 0, from: null });
 
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -43,8 +45,16 @@ export default function GlitchName({ name, className }: { name: string; classNam
       return () => cancelAnimationFrame(id);
     }
     const chars = [...name];
-    // A fresh random settle time per letter = a different order every load.
-    const settleAt = chars.map(() => MIN_SETTLE_MS + Math.random() * (MAX_SETTLE_MS - MIN_SETTLE_MS));
+    const n = Math.max(1, chars.length - 1);
+    // On load, a fresh random settle time per letter = a different order every load. On hover (the user,
+    // 2026-11-30), the letters settle outward from where the pointer came in: nearest first, a little jitter.
+    const settleAt = chars.map((_, i) => {
+      if (run.from === null) return MIN_SETTLE_MS + Math.random() * (MAX_SETTLE_MS - MIN_SETTLE_MS);
+      const d = Math.abs(i / n - run.from);
+      return MIN_SETTLE_MS + Math.min(1, d * 1.15 + Math.random() * 0.12) * (MAX_SETTLE_MS - MIN_SETTLE_MS);
+    });
+    const end = Math.max(...settleAt);
+    setDone(false);
     const start = performance.now();
     let raf = 0;
     let last = -Infinity;
@@ -59,16 +69,24 @@ export default function GlitchName({ name, className }: { name: string; classNam
           ),
         );
       }
-      if (t < MAX_SETTLE_MS) raf = requestAnimationFrame(tick);
+      if (t < end) raf = requestAnimationFrame(tick);
       else setDone(true);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [name]);
+  }, [name, run]);
+
+  // Hovering the name plays the entrance again from the pointer's position (mouse only, and not mid-play)
+  const replay = (e: React.PointerEvent<HTMLHeadingElement>) => {
+    if (e.pointerType !== 'mouse' || !done) return;
+    const r = e.currentTarget.querySelector('span')?.getBoundingClientRect() ?? e.currentTarget.getBoundingClientRect();
+    const from = Math.min(1, Math.max(0, (e.clientX - r.left) / Math.max(1, r.width)));
+    setRun((p) => ({ n: p.n + 1, from }));
+  };
 
   return (
     <>
-      <h1 className={`${className ?? ''} ${g.root}`} aria-label={name}>
+      <h1 className={`${className ?? ''} ${g.root}`} aria-label={name} onPointerEnter={replay}>
         {/* Holds the final width/height so nothing shifts while letters decode. */}
         <span className={g.base} aria-hidden="true" data-hidden={!done || undefined}>
           {name}

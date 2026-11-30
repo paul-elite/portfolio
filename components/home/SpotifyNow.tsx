@@ -88,9 +88,20 @@ export default function SpotifyNow() {
         ) : (
           <>
             <span className={s.spwTitle}>Not listening right now</span>
-            <span className={s.spwArtist}>
-              {data?.lastPlayed?.title ? `last listened to ${data.lastPlayed.title}` : 'check again shortly'}
-            </span>
+            {data?.lastPlayed?.title ? (
+              /* the last song: grey at rest; on hover the song and artist go black, "by" stays grey, all underlined, off to Spotify */
+              <a
+                className={`${s.spwArtist} ${s.spwLast}`}
+                href={data.lastPlayed.songUrl || 'https://open.spotify.com'}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                last listened to <span className={s.spwInk}>{data.lastPlayed.title}</span>
+                {data.lastPlayed.artist && <> by <span className={s.spwInk}>{data.lastPlayed.artist}</span></>}
+              </a>
+            ) : (
+              <span className={s.spwArtist}>check again shortly</span>
+            )}
           </>
         )}
       </div>
