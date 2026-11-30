@@ -1,0 +1,68 @@
+/* The article's scrollbar (ScrollRail.tsx), after makingsoftware.com's: a ruler at the right edge of the window. */
+.sr {
+  --sr-ink: #111;
+  --sr-faint: rgba(0, 0, 0, 0.12);
+  --sr-blue: #1084fe;
+  --sr-mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  position: fixed;
+  top: 80px;
+  bottom: 40px;
+  right: 0;
+  z-index: 20;
+  width: 280px;
+  pointer-events: none;
+}
+.rail { position: absolute; inset: 0; }
+/* a tick: the line at the right, and a wider strip round it that answers the pointer */
+.tick {
+  position: absolute;
+  right: 0;
+  width: 56px;
+  height: 10px;
+  margin-top: -5px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 16px;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.tick i { display: block; width: 8px; height: 1px; background: var(--sr-faint); transition: width 100ms ease-out, background-color 100ms ease-out; }
+.tick:hover i { width: 16px; background: var(--sr-ink); }
+/* a section: a darker, longer tick, and its name, shown while the ruler is pointed at or a name has focus */
+.mark {
+  position: absolute;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 14px;
+  margin-top: -7px;
+  color: var(--sr-ink);
+  text-decoration: none;
+  pointer-events: auto;
+}
+.mark i { display: block; width: 12px; height: 1px; background: var(--sr-ink); transition: width 100ms ease-out; }
+.mark span {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 400 11px/14px var(--sr-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0;
+  transform: translateX(4px);
+  transition: opacity 150ms ease-out, transform 150ms ease-out;
+}
+.sr:hover .mark span, .sr:focus-within .mark span { opacity: 1; transform: none; }
+.mark:hover i, .mark:focus-visible i { width: 18px; }
+.mark:hover span, .mark:focus-visible span { color: var(--sr-blue); }
+.mark:focus-visible { outline: none; }
+/* where the reader is */
+.now { position: absolute; top: 0; right: 16px; display: flex; align-items: center; gap: 10px; height: 12px; margin-top: -6px; color: var(--sr-blue); will-change: transform; }
+.now i { display: block; width: 16px; height: 1px; background: var(--sr-blue); }
+.now b { font: 400 11px/12px var(--sr-mono); letter-spacing: 0.04em; font-variant-numeric: tabular-nums; transition: opacity 150ms ease-out; }
+.sr:hover .now b { opacity: 0; }
+@media (max-width: 1023px) { .sr { display: none; } }
+@media (prefers-reduced-motion: reduce) { .mark span, .tick i { transition: none; } }

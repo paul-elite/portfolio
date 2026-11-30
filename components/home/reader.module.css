@@ -260,8 +260,9 @@
     left: 2rem;
     width: 190px;
   }
-  /* The rail is out of the grid now; the article keeps its column */
-  .article { grid-column: 2; }
+  /* no contents column any more (2026-11-30): the article sits in the middle */
+  .wrap { grid-template-columns: minmax(0, 600px); justify-content: center; }
+  .article { grid-column: 1; }
   /* Back sits at the far left with the rail, its arrow over the ruler, 40px above the first label
      (Figma 140:9832). It stays put as the page scrolls, like the rail; it's out of the flow, so the
      article keeps its place */

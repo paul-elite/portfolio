@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Hedvig_Letters_Serif, Hedvig_Letters_Sans } from 'next/font/google';
 import r from './reader.module.css';
-import TocRail from './TocRail';
+import ScrollRail from './ScrollRail';
 import BackBar from './BackBar';
 import ArticleVisits from './ArticleVisits';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -46,16 +46,15 @@ export default function ArticleReader({
         )}
       </BackBar>
       <div className={r.wrap}>
-        <aside className={r.toc}>
-          {toc.length > 0 && <TocRail toc={toc} />}
-        </aside>
         <article className={r.article}>
           <h1 className={r.title}>{title}</h1>
           {date && <time className={r.date}>{date}</time>}
           {children}
         </article>
       </div>
-      {/* With the nav, under its contents at the foot of the window (the end of the article on phones) */}
+      {/* the contents ruler at the left gave way to a scrollbar at the right (2026-11-30, after makingsoftware.com) */}
+      {toc.length > 0 && <ScrollRail sections={toc} />}
+      {/* at the foot of the window (the end of the article on phones) */}
       <ArticleVisits />
     </main>
   );
