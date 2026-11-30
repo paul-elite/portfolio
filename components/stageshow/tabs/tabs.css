@@ -537,3 +537,12 @@
 .tb-live .tb-opt[data-target]:active, .tb-live .tb-cat[data-target]:active, .tb-live .tb-swatch[data-target]:active, .tb-live .tb-more[data-target]:active { transform: scale(0.97); }
 .tb-replay:disabled { opacity: 0.4; cursor: default; }
 .tb-live .tb-foot { flex-wrap: wrap; row-gap: 6px; }
+
+/* Every category has its own bar now (2026-11-29): the white selection sits behind whichever is open, and the
+   light icons of Face and Outfit turn dark on it, as Hair's does. */
+.tb-ind[data-k="face"] { left: 0; }
+.tb-ind[data-k="outfit"] { left: calc(2 * var(--cat) + 2 * var(--catgap)); width: var(--cat-wide); }
+.tb-ind[data-k="color"] { left: calc(2 * var(--cat) + var(--cat-wide) + 3 * var(--catgap)); width: var(--cat-wide); }
+.tb-ind { transition: opacity calc(120ms * var(--t, 1)) ease-out, left calc(180ms * var(--t, 1)) cubic-bezier(0.2, 0, 0, 1), width calc(180ms * var(--t, 1)) cubic-bezier(0.2, 0, 0, 1); }
+.tb-cat[data-on][data-k="face"] .tb-cat__art, .tb-cat[data-on][data-k="outfit"] .tb-cat__art { filter: invert(0.9); }
+.tb-hair .tb-swatch { flex: none; }

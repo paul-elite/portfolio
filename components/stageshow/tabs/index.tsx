@@ -23,6 +23,12 @@ import './tabs.css'
 // The hairstyle tiles are the editor's (the Editable Avatars set, as of 21 Nov 2026): four of the woman's
 // styles, regenerated into assets.ts by scripts/avatars-assets.mjs
 type Hair = 'ponytail' | 'bob' | 'bun' | 'wavy'
+// The bar over the main one belongs to a category. Hair was the only one drawn until 2026-11-29, when the user asked
+// for the examples to use Outfit more and to touch every category: each now has its own row, as in the editor
+// (Outfit: tops and their colour · Face: a tile per part, and the skin's colour · Frame: the background's colours).
+type Cat = 'hair' | 'outfit' | 'face' | 'frame'
+type Fit = 'tee' | 'hoodie' | 'shirt' | 'turtleneck'
+type Part = 'head' | 'eyes' | 'nose' | 'mouth' | 'glasses'
 type S = {
   level: 0 | 1 | 2 // the main bar · Hair over it · Colour over Hair
   enter: 'hair' | 'colour' | null // the bar that just rose, so its options slide in
@@ -31,6 +37,9 @@ type S = {
   tab: 'style' | 'wear'
   cap: boolean
   panel?: boolean // every colour at once: the Colour bar grown into a panel over both bars
+  cat?: Cat // whose bar is over the main one (Hair, unless said)
+  fit?: Fit // the top that is on (the tee, unless said)
+  tones?: Partial<Record<Cat, string>> // the colour chosen in each category, by the reader
   // Only the hands-on versions set these (the scripted ones never do, so they draw exactly as before):
   bare?: boolean // no hair: the None tile is the chosen one
   wear?: 'hat' | 'hijab' // which headwear is on, when cap is true (the hat, unless said)
@@ -44,13 +53,17 @@ const base: S = { level: 0, enter: null, hair: 'bob', green: false, tab: 'style'
 // stage can ease them like the editor does. ----
 type Z = ReturnType<typeof sizes>
 const sizes = (compact: boolean) => compact
-  ? { tab: 40, opt: 48, gap: 6, more: 48, sw: 30, swGap: 2, tool: 36, padL: 4, padR: 10, colPad: 10, close: 24, sep: 2, hairs: ['ponytail', 'bob', 'wavy'] as Hair[], hats: ['hat'] as const, swatches: ['#1a1a1a', '#5a3620', '#50c810', '#f70492'], main: 326 }
-  : { tab: 54, opt: 48, gap: 10, more: 48, sw: 32, swGap: 4, tool: 40, padL: 4, padR: 16, colPad: 12, close: 28, sep: 2, hairs: ['ponytail', 'bob', 'bun', 'wavy'] as Hair[], hats: ['hat', 'hijab'] as const, swatches: ['#1a1a1a', '#5a3620', '#a8693f', '#e8b04b', '#50c810', '#f70492'], main: 444 }
+  ? { tab: 40, opt: 48, gap: 6, more: 48, sw: 30, swGap: 2, tool: 36, padL: 4, padR: 10, colPad: 10, close: 24, sep: 2, hairs: ['ponytail', 'bob', 'wavy'] as Hair[], hats: ['hat'] as const, fits: ['tee', 'hoodie', 'shirt'] as Fit[], parts: ['head', 'eyes', 'nose', 'mouth'] as Part[], swatches: ['#1a1a1a', '#5a3620', '#50c810', '#f70492'], main: 326 }
+  : { tab: 54, opt: 48, gap: 10, more: 48, sw: 32, swGap: 4, tool: 40, padL: 4, padR: 16, colPad: 12, close: 28, sep: 2, hairs: ['ponytail', 'bob', 'bun', 'wavy'] as Hair[], hats: ['hat', 'hijab'] as const, fits: ['tee', 'hoodie', 'shirt', 'turtleneck'] as Fit[], parts: ['head', 'eyes', 'nose', 'mouth', 'glasses'] as Part[], swatches: ['#1a1a1a', '#5a3620', '#a8693f', '#e8b04b', '#50c810', '#f70492'], main: 444 }
 // Bars are centred with translateX(-50%): an even width keeps them on whole pixels
 const even = (n: number) => Math.ceil(n / 2) * 2
 const sum = (n: number, size: number, gap: number) => n * size + Math.max(0, n - 1) * gap
 const closeW = (z: Z) => z.gap + z.sep + z.gap + z.close
 function hairWidth(s: S, z: Z) {
+  const cat = s.cat ?? 'hair'
+  if (cat === 'outfit') return even(z.padL + sum(z.fits.length, z.opt, 9) + z.gap + z.more + closeW(z) + z.padR)
+  if (cat === 'face') return even(z.padL + sum(z.parts.length, z.opt, 9) + z.gap + z.more + closeW(z) + z.padR)
+  if (cat === 'frame') return even(z.colPad + sum(z.swatches.length, z.sw, z.swGap) + closeW(z) + z.colPad)
   const opts = 1 + (s.tab === 'style' ? z.hairs.length : z.hats.length)
   const colour = s.tab === 'style' || s.cap
   return even(z.padL + sum(opts, z.opt, 9) + (colour ? z.gap + z.more : 0) + closeW(z) + z.padR)
@@ -150,7 +163,12 @@ function Scene({ s, compact }: { s: S; compact: boolean }) {
   const colourPos = s.level === 2 ? 'top' : 'under'
   const mainPos = s.level === 2 ? 'tray' : 'floor'
   const edits = s.canUndo ?? ((s.hair !== 'bob' ? 1 : 0) + (s.green ? 1 : 0) + (s.cap ? 1 : 0) > 0)
-  const tone = s.tone ?? (s.green ? GREEN : BLACK)
+  const cat = s.cat ?? 'hair'
+  const mainKey = cat === 'frame' ? 'color' : cat // the main bar calls the Frame tile "color"
+  // the colour of the category in focus: the reader's choice, else green when the script picked it, else its own start
+  const tone = (cat === 'frame' ? undefined : s.tones?.[cat]) ?? (cat === 'hair' ? s.tone : undefined) ?? (s.green ? GREEN : cat === 'face' ? '#5a3620' : BLACK)
+  const bg = s.tones?.frame ?? '#fff'
+  const fit = s.fit ?? 'tee'
   const other = tone !== BLACK && tone !== GREEN // a colour the scripted versions never use
   const worn = s.cap ? s.wear ?? 'hat' : null
   const hw = hairWidth(s, z)
@@ -209,11 +227,12 @@ function Scene({ s, compact }: { s: S; compact: boolean }) {
       </div>
 
       {/* Hair's tabs: a small pill over the bar in focus (Figma 156:17484), gone once Hair is under Colour */}
-      <Crumb open={s.level === 1} tab={s.tab} />
+      <Crumb open={s.level === 1 && cat === 'hair'} tab={s.tab} />
 
       {/* Hair: rises from behind the main bar; slides down muted under Colour */}
       <div className="tb-bar tb-hair" data-pos={hairPos} data-muted={s.level === 2 || undefined} data-enter={s.enter === 'hair' || undefined} style={{ width: hw, '--w': hw + 'px' } as CSSProperties}>
         {/* Both tabs' rows share one cell (they're the same width); the chosen one crosses in */}
+        {cat === 'hair' ? (
         <div className="tb-rows">
           <div className="tb-row" data-on={s.tab === 'style' || undefined}>
             {/* None comes first and never scrolls, as in the editor */}
@@ -235,9 +254,30 @@ function Scene({ s, compact }: { s: S; compact: boolean }) {
             ))}
           </div>
         </div>
+        ) : (
+          <div className="tb-rows">
+            <div className="tb-row" data-on>
+              {/* Outfit: the tops; the chosen one wears the outfit's colour, the rest stay grey */}
+              {cat === 'outfit' && z.fits.map((f) => (
+                <span key={f} className="tb-opt" data-on={fit === f || undefined} data-target={'fit-' + f} data-cursor="hand">
+                  <Layers show={fit === f ? 1 : 0} items={[A.outfitTiles.grey[f], tint(A.outfitTiles.green[f], tone)]} />
+                </span>
+              ))}
+              {/* Face: one tile per part, each of which opens that part's own bar in the editor */}
+              {cat === 'face' && z.parts.map((part) => (
+                <span key={part} className="tb-opt" data-target={'part-' + part} data-cursor="hand"><Svg src={A.faceTiles[part]} /></span>
+              ))}
+              {/* Frame: the background's colours, straight in the bar */}
+              {cat === 'frame' && z.swatches.map((c) => {
+                const d = A.dot[c as keyof typeof A.dot]
+                return <span key={c} className="tb-swatch" data-target={'bg-' + c} data-cursor="hand"><Layers show={bg === c ? 1 : 0} items={[d.off, d.on]} /></span>
+              })}
+            </div>
+          </div>
+        )}
         {/* No label: the options beside it are unlabelled icons, so the Colour tile matches them */}
-        <span className="tb-more" aria-label="Colour" data-show={s.tab === 'style' || s.cap || undefined} data-on={s.level === 2 || undefined} data-target="colour" data-cursor="hand">
-          <Layers className="tb-more__art" show={s.tab === 'wear' ? 2 : g ? 1 : 0} items={[A.wheel.black, other ? ring(tone) : A.wheel.green, A.wheel.pink]} />
+        <span className="tb-more" aria-label="Colour" data-show={(cat === 'hair' ? s.tab === 'style' || s.cap : cat !== 'frame') || undefined} data-on={s.level === 2 || undefined} data-target="colour" data-cursor="hand">
+          <Layers className="tb-more__art" show={cat === 'hair' && s.tab === 'wear' ? 2 : g ? 1 : 0} items={[A.wheel.black, other ? ring(tone) : A.wheel.green, A.wheel.pink]} />
         </span>
         <span className="tb-sep" />
         <span className="tb-close" data-target="close-hair" data-cursor="hand"><Close /></span>
@@ -251,13 +291,13 @@ function Scene({ s, compact }: { s: S; compact: boolean }) {
         </div>
         <span className="tb-groove" />
         <div className="tb-cats">
-          <span className="tb-ind" data-on={s.level > 0 || undefined} />
+          <span className="tb-ind" data-k={mainKey} data-on={s.level > 0 || undefined} />
           {(['face', 'hair', 'outfit', 'color'] as const).map((k) => (
-            <span key={k} className="tb-cat" data-k={k} data-on={(s.level > 0 && k === 'hair') || undefined} data-target={k === 'hair' ? 'main-hair' : 'cat-' + k} data-cursor="hand">
+            <span key={k} className="tb-cat" data-k={k} data-on={(s.level > 0 && k === mainKey) || undefined} data-target={'main-' + (k === 'color' ? 'frame' : k)} data-cursor="hand">
               {k === 'hair'
-                ? <Layers className="tb-cat__art" show={s.level > 0 ? 1 : 0} items={[A.bar.hair, A.bar.hairOn]} />
+                ? <Layers className="tb-cat__art" show={s.level > 0 && cat === 'hair' ? 1 : 0} items={[A.bar.hair, A.bar.hairOn]} />
                 : k === 'color'
-                  ? <span className="tb-cat__art" aria-hidden><span className="tb-rainbow" data-solid style={{ '--c': '#fff' } as CSSProperties} /></span>
+                  ? <span className="tb-cat__art" aria-hidden><span className="tb-rainbow" data-solid style={{ '--c': bg } as CSSProperties} /></span>
                   : <Svg src={A.bar[k]} className="tb-cat__art" />}
               {/* (the tile for the background: the editor calls it Frame since 26 Nov 2026. Its wheel is solid in the
                   frame's colour, as the editor draws it, rather than the rainbow) */}
@@ -424,13 +464,13 @@ function Frame({ initial, poster, script, still, label, slow = 1, reduced, capti
 async function stack(a: Act<S>) {
   await a.wait(700)
   a.mark('open hair')
-  await a.enter({ at: 'main-hair', x: 0.55, y: 0.34 })
-  await a.click({ at: 'main-hair', x: 0.55, y: 0.34 })
-  await a.set({ level: 1, enter: 'hair' })
+  await a.enter({ at: 'main-outfit', x: 0.55, y: 0.34 })
+  await a.click({ at: 'main-outfit', x: 0.55, y: 0.34 })
+  await a.set({ cat: 'outfit', level: 1, enter: 'hair' })
   await a.wait(800)
   a.mark('pick style')
-  await a.click({ at: 'hair-wavy', x: 0.5, y: 0.5 })
-  await a.set({ hair: 'wavy' })
+  await a.click({ at: 'fit-hoodie', x: 0.5, y: 0.5 })
+  await a.set({ fit: 'hoodie' })
   await a.wait(700)
   a.mark('open colour')
   await a.click({ at: 'colour', x: 0.52, y: 0.5 })
@@ -442,7 +482,7 @@ async function stack(a: Act<S>) {
   await a.move(REST)
 }
 export function AvatarsStack() {
-  return <Frame label="The stack of bars: Hair rises from the main bar, then Colour rises from Hair" initial={base} poster={{ ...base, level: 2, hair: 'wavy', green: true }} script={stack} />
+  return <Frame label="The stack of bars: Outfit rises from the main bar, then Colour rises from Outfit" initial={base} poster={{ ...base, cat: 'outfit', fit: 'hoodie', level: 2, green: true }} script={stack} />
 }
 
 /* ---- Tabs switching in place (about 9s) ---- */
@@ -473,7 +513,7 @@ export function AvatarsTabs() {
 }
 
 /* ---- A still of the three levels ---- */
-const mutedStart: S = { ...base, level: 2, hair: 'wavy', green: true }
+const mutedStart: S = { ...base, cat: 'outfit', fit: 'hoodie', level: 2, green: true }
 export function AvatarsMuted() {
   return <Frame label="The bar in focus, the muted bar under it and the tray" initial={mutedStart} poster={mutedStart} still />
 }
@@ -481,9 +521,9 @@ export function AvatarsMuted() {
 /* ---- The bar at rest: tap Hair and it lights and opens; the × cancels it straight away (about 4s) ---- */
 async function rest(a: Act<S>) {
   await a.wait(900)
-  await a.enter({ at: 'main-hair', x: 0.55, y: 0.34 })
-  await a.click({ at: 'main-hair', x: 0.55, y: 0.34 })
-  await a.set({ level: 1, enter: 'hair' })
+  await a.enter({ at: 'main-face', x: 0.55, y: 0.34 })
+  await a.click({ at: 'main-face', x: 0.55, y: 0.34 })
+  await a.set({ cat: 'face', level: 1, enter: 'hair' })
   // no dwell: the hand heads straight for the bar's × and closes it while the row is still filling in
   await a.wait(80)
   a.mark('cancel')
@@ -494,16 +534,16 @@ async function rest(a: Act<S>) {
   await a.wait(1200)
 }
 export function AvatarsRest() {
-  return <Frame label="Tapping Hair opens its bar; its × closes it again before it has settled" initial={base} poster={{ ...base, level: 1 }} script={rest} />
+  return <Frame label="Tapping Face opens its bar; its × closes it again before it has settled" initial={base} poster={{ ...base, cat: 'face', level: 1 }} script={rest} />
 }
 
 /* ---- Growing in place: Hair grows over the main bar and sinks back (slowed 3×) ---- */
 async function rise(a: Act<S>) {
   await a.wait(300)
   a.mark('rise')
-  await a.enter({ at: 'main-hair', x: 0.55, y: 0.34 })
-  await a.click({ at: 'main-hair', x: 0.55, y: 0.34 })
-  await a.set({ level: 1, enter: 'hair' })
+  await a.enter({ at: 'main-frame', x: 0.55, y: 0.34 })
+  await a.click({ at: 'main-frame', x: 0.55, y: 0.34 })
+  await a.set({ cat: 'frame', level: 1, enter: 'hair' })
   await a.wait(900)
   a.mark('sink')
   await a.click({ at: 'close-hair', x: 0.5, y: 0.5 })
@@ -513,11 +553,11 @@ async function rise(a: Act<S>) {
   await a.wait(900)
 }
 export function AvatarsRise() {
-  return <Frame label="Hair growing in place over the main bar, then sinking back, slowed down" initial={base} poster={{ ...base, level: 1 }} script={rise} slow={3} />
+  return <Frame label="Frame growing in place over the main bar, then sinking back, slowed down" initial={base} poster={{ ...base, cat: 'frame', level: 1 }} script={rise} slow={3} />
 }
 
 /* ---- The stack makes room: Colour rises, Hair slides down and the main bar folds into the tray (slowed 3×) ---- */
-const roomStart: S = { ...base, level: 1, hair: 'wavy' }
+const roomStart: S = { ...base, cat: 'outfit', fit: 'hoodie', level: 1 }
 async function room(a: Act<S>) {
   await a.wait(300)
   a.mark('open colour')
@@ -533,7 +573,7 @@ async function room(a: Act<S>) {
   await a.wait(800)
 }
 export function AvatarsRoom() {
-  return <Frame label="Colour rises, Hair slides down and the main bar folds into the tray, slowed down" initial={roomStart} poster={{ ...roomStart, level: 2 }} script={room} slow={3} />
+  return <Frame label="Colour rises, Outfit slides down and the main bar folds into the tray, slowed down" initial={roomStart} poster={{ ...roomStart, level: 2 }} script={room} slow={3} />
 }
 
 /* ---- Closing: both bars close, then open again, slowed 2× ---- */
@@ -563,9 +603,9 @@ export function AvatarsClose() {
 /* ---- With reduced motion: the same stack, fades only ---- */
 async function reducedRun(a: Act<S>) {
   await a.wait(700)
-  await a.enter({ at: 'main-hair', x: 0.55, y: 0.34 })
-  await a.click({ at: 'main-hair', x: 0.55, y: 0.34 })
-  await a.set({ level: 1, enter: 'hair' })
+  await a.enter({ at: 'main-face', x: 0.55, y: 0.34 })
+  await a.click({ at: 'main-face', x: 0.55, y: 0.34 })
+  await a.set({ cat: 'face', level: 1, enter: 'hair' })
   await a.wait(800)
   await a.click({ at: 'colour', x: 0.52, y: 0.5 })
   await a.set({ level: 2, enter: 'colour' })
@@ -580,7 +620,7 @@ async function reducedRun(a: Act<S>) {
 }
 /* ---- Every colour at once: the wheel grows the Colour bar into a panel over both bars; a colour is picked
    there and the panel folds back into the bar, which now wears it ---- */
-const panelStart: S = { ...base, level: 2, hair: 'wavy' }
+const panelStart: S = { ...base, cat: 'outfit', fit: 'hoodie', level: 2 }
 async function panel(a: Act<S>) {
   await a.wait(500)
   a.mark('open the panel')
@@ -599,7 +639,7 @@ export function AvatarsPanel() {
   return <Frame label="Every colour at once: the Colour bar grows into a panel over both bars, a colour is picked, and it folds back" initial={panelStart} poster={{ ...panelStart, panel: true }} script={panel} />
 }
 export function AvatarsReduced() {
-  return <Frame label="With reduced motion, bars fade in and out without moving" initial={{ ...base, hair: 'wavy' }} poster={{ ...base, hair: 'wavy', level: 2 }} script={reducedRun} reduced caption="With reduced motion on" />
+  return <Frame label="With reduced motion, bars fade in and out without moving" initial={base} poster={{ ...base, cat: 'face', level: 2 }} script={reducedRun} reduced caption="With reduced motion on" />
 }
 
 /* ---- The same scenes, in the reader's hands (the user, 2026-11-29: "the tabs would be interactive components
@@ -610,11 +650,16 @@ export function AvatarsReduced() {
    bar's × closes that bar, tapping the muted bar brings it back, undo takes back the last change). Each example
    starts where its scripted twin starts and says in one line what to try; Reset puts it back. */
 function press(s: S, t: string): S | null {
-  const colour = (c: string): S => ({ ...s, tone: c, green: c.toLowerCase() === GREEN })
+  const cat = s.cat ?? 'hair'
+  const colour = (c: string): S => ({ ...s, tones: { ...s.tones, [cat]: c }, ...(cat === 'hair' ? { tone: c, green: c.toLowerCase() === GREEN } : {}) })
+  if (t.startsWith('main-')) {
+    const to = t.slice(5) as Cat
+    // a category's tile opens its bar; tapped again it closes it; another category's tile swaps the bar in place
+    return s.level > 0 && to === cat ? { ...s, level: 0, enter: null, panel: false } : { ...s, cat: to, level: 1, enter: 'hair', panel: false }
+  }
   switch (t) {
-    case 'main-hair': return s.level === 0 ? { ...s, level: 1, enter: 'hair' } : { ...s, level: 0, enter: null, panel: false }
     case 'close-hair': return { ...s, level: 0, enter: null, panel: false }
-    case 'colour': return s.level === 1 ? { ...s, level: 2, enter: 'colour' } : null
+    case 'colour': return s.level === 1 && cat !== 'frame' ? { ...s, level: 2, enter: 'colour' } : null
     case 'close-colour': return { ...s, level: 1, enter: null, panel: false }
     case 'tab-style': return { ...s, tab: 'style' }
     case 'tab-wear': return { ...s, tab: 'wear' }
@@ -629,26 +674,31 @@ function press(s: S, t: string): S | null {
     case 'collapse': return { ...s, panel: false }
   }
   if (t.startsWith('hair-')) return { ...s, bare: false, hair: t.slice(5) as Hair }
+  if (t.startsWith('fit-')) return { ...s, fit: t.slice(4) as Fit }
+  if (t.startsWith('bg-')) return { ...s, tones: { ...s.tones, frame: t.slice(3) } }
   if (t.startsWith('sw-')) return colour(t.slice(3))
   if (t.startsWith('cell-')) return { ...colour(t.slice(5)), panel: false }
   return null
 }
 // Controls the editor has that these examples do not go into: pressing one says so, in place of the tip, for a moment
 const ELSEWHERE: Record<string, string> = {
-  'cat-face': 'Face opens its own bar in the editor. This example stays with Hair.',
-  'cat-outfit': 'Outfit opens its own bar in the editor. This example stays with Hair.',
-  'cat-color': 'Frame opens its own bar in the editor. This example stays with Hair.',
   more: 'That menu saves and shares the avatar in the editor.',
   shades: 'In the editor that offers lighter and darker shades of the colour.',
+  'part-head': 'In the editor, Head opens the head shapes in a bar of their own.',
+  'part-eyes': 'In the editor, Eyes opens the eyes in a bar of their own.',
+  'part-nose': 'In the editor, Nose opens the noses in a bar of their own.',
+  'part-mouth': 'In the editor, Mouth opens the mouths in a bar of their own.',
+  'part-glasses': 'In the editor, Glasses opens the frames in a bar of their own.',
 }
 // the reader's look: what undo and redo step through (opening and closing bars is not an edit)
-type Look = Pick<S, 'hair' | 'bare' | 'cap' | 'wear' | 'tone' | 'green'>
-const lookOf = (s: S): Look => ({ hair: s.hair, bare: s.bare, cap: s.cap, wear: s.wear, tone: s.tone, green: s.green })
-const sameLook = (a: Look, b: Look) => a.hair === b.hair && !!a.bare === !!b.bare && a.cap === b.cap && (a.cap ? (a.wear ?? 'hat') === (b.wear ?? 'hat') : true) && (a.tone ?? (a.green ? GREEN : BLACK)) === (b.tone ?? (b.green ? GREEN : BLACK))
+type Look = Pick<S, 'hair' | 'bare' | 'cap' | 'wear' | 'tone' | 'green' | 'fit' | 'tones'>
+const lookOf = (s: S): Look => ({ hair: s.hair, bare: s.bare, cap: s.cap, wear: s.wear, tone: s.tone, green: s.green, fit: s.fit, tones: s.tones })
+const flat = (a: Look) => JSON.stringify([a.hair, !!a.bare, a.cap, a.cap ? a.wear ?? 'hat' : 0, a.tone ?? (a.green ? GREEN : BLACK), a.fit ?? 'tee', a.tones?.outfit ?? 0, a.tones?.face ?? 0, a.tones?.frame ?? 0])
+const sameLook = (a: Look, b: Look) => flat(a) === flat(b)
 // what each control is called, for a screen reader (the scene draws them as unlabelled spans for the scripted versions)
 const NAMES: Record<string, string> = {
   'main-hair': 'Hair', 'close-hair': 'Close the Hair bar', colour: 'Colour', 'close-colour': 'Close the Colour bar', 'tab-style': 'Style', 'tab-wear': 'Headwear',
-  'hat-none': 'No headwear', 'hat-hat': 'Hat', 'hat-hijab': 'Hijab', 'hair-none': 'No hair', expand: 'Every colour', redo: 'Redo', more: 'More', shades: 'Shades', 'cat-face': 'Face', 'cat-outfit': 'Outfit', 'cat-color': 'Frame', green: 'Green', black: 'Black', wheel: 'Every colour', 'cell-green': 'Green', collapse: 'Close the colours', undo: 'Undo',
+  'hat-none': 'No headwear', 'hat-hat': 'Hat', 'hat-hijab': 'Hijab', 'hair-none': 'No hair', expand: 'Every colour', redo: 'Redo', more: 'More', shades: 'Shades', 'main-face': 'Face', 'main-outfit': 'Outfit', 'main-frame': 'Frame', green: 'Green', black: 'Black', wheel: 'Every colour', 'cell-green': 'Green', collapse: 'Close the colours', undo: 'Undo',
 }
 type LiveProps = { start: S; label: string; hint: string; slow?: number; reduced?: boolean }
 function Live({ start, label, hint, slow = 1, reduced }: LiveProps) {
@@ -692,7 +742,7 @@ function Live({ start, label, hint, slow = 1, reduced }: LiveProps) {
       el.setAttribute('aria-label', NAMES[t] || t.replace(/^hair-/, 'Hairstyle: ').replace(/^(sw|cell)-/, 'Colour ').replace(/-/g, ' '))
     })
   })
-  const changed = s.level !== start.level || s.tab !== start.tab || !!s.panel !== !!start.panel || !sameLook(lookOf(s), lookOf(start))
+  const changed = s.level !== start.level || (s.cat ?? 'hair') !== (start.cat ?? 'hair') || s.tab !== start.tab || !!s.panel !== !!start.panel || !sameLook(lookOf(s), lookOf(start))
   return (
     <figure className="tb-figure tb-live" aria-label={label} style={{ '--t': speed } as CSSProperties}>
       <div ref={box} className="tb-live__stage" onClick={(e) => act(e.target as Element)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(e.target as Element) } }}>
@@ -710,15 +760,15 @@ function Live({ start, label, hint, slow = 1, reduced }: LiveProps) {
   )
 }
 const LIVE: Record<string, LiveProps> = {
-  'tabs-live-stack': { start: base, label: 'The stack of bars, yours to work: Hair rises from the main bar, then Colour rises from Hair', hint: 'Try it: tap Hair, pick a style, then the colour tile.' },
-  'tabs-live-rest': { start: base, label: 'The main bar at rest: tapping Hair opens its bar, its × closes it', hint: 'Tap Hair to open its bar. The × closes it.' },
+  'tabs-live-stack': { start: base, label: 'The stack of bars, yours to work: Outfit rises from the main bar, then Colour rises from Outfit', hint: 'Try it: tap Outfit, pick a top, then the colour tile.' },
+  'tabs-live-rest': { start: base, label: 'The main bar at rest: tapping Face opens its bar, its × closes it', hint: 'Tap Face to open its bar. The × closes it.' },
   'tabs-live-tabs': { start: tabsStart, label: 'Switching between Style and Headwear inside the Hair bar', hint: 'Switch to Headwear and put the hat on. The bar widens for its colour.' },
-  'tabs-live-rise': { start: base, label: 'Hair growing in place over the main bar, then sinking back', hint: 'Tap Hair, then its ×.', slow: 3 },
-  'tabs-live-room': { start: roomStart, label: 'Colour rises, Hair slides down and the main bar folds into the tray', hint: 'Tap the colour tile at the end of the bar.', slow: 3 },
+  'tabs-live-rise': { start: base, label: 'Frame growing in place over the main bar, then sinking back', hint: 'Tap Frame, then its ×.', slow: 3 },
+  'tabs-live-room': { start: roomStart, label: 'Colour rises, Outfit slides down and the main bar folds into the tray', hint: 'Tap the colour tile at the end of the bar.', slow: 3 },
   'tabs-live-muted': { start: mutedStart, label: 'The bar in focus, the muted bar under it and the tray', hint: 'Tap the muted bar to bring it back.' },
   'tabs-live-close': { start: closeStart, label: 'Each bar sinks back behind the one under it as it closes', hint: 'Close Colour, then Hair.', slow: 2 },
   'tabs-live-panel': { start: panelStart, label: 'Every colour at once: the Colour bar grows into a panel over both bars', hint: 'Tap the colour wheel to see every colour, then pick one.' },
-  'tabs-live-reduced': { start: { ...base, hair: 'wavy' }, label: 'With reduced motion, bars fade in and out without moving', hint: 'With reduced motion on. Tap Hair, then the colour tile.', reduced: true },
+  'tabs-live-reduced': { start: base, label: 'With reduced motion, bars fade in and out without moving', hint: 'With reduced motion on. Tap Face, then the colour tile.', reduced: true },
 }
 const liveDemos = Object.fromEntries(Object.entries(LIVE).map(([id, p]) => [id, () => <Live {...p} />])) as Record<string, () => ReactNode>
 
