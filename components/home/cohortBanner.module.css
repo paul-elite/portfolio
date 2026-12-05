@@ -1,0 +1,31 @@
+/* The cohort strip: dark, small, centred, above everything on the home page (and above its fixed top fade) */
+.banner {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 10px 16px;
+  background: #2a2927;
+  color: rgba(254, 252, 245, 0.72);
+  font-size: 13px;
+  line-height: 1.4;
+  letter-spacing: -0.006em;
+  text-decoration: none;
+  text-align: center;
+  transition: background-color 200ms ease;
+}
+.banner:hover { background: #1f1e1c; }
+.banner:focus-visible { outline: 2px solid #fdc705; outline-offset: -2px; }
+.dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #3ed17a; box-shadow: 0 0 0 3px rgba(62, 209, 122, 0.22); }
+.text strong { color: #fefcf5; font-weight: 400; }
+.cta { flex: none; color: #fefcf5; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.cta span { display: inline-block; transition: transform 200ms ease; }
+.banner:hover .cta span { transform: translateX(2px); }
+@media (max-width: 640px) {
+  .line { display: none; }
+  .deal { display: block; }
+  .text { text-align: left; }
+}
+@media (prefers-reduced-motion: reduce) { .cta span, .banner { transition: none; } }

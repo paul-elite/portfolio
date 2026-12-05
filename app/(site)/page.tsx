@@ -4,6 +4,7 @@ import { typeInfo } from '@/lib/appearances';
 import SpotifyNow from '@/components/home/SpotifyNow';
 import GlitchName from '@/components/home/GlitchName';
 import Designeer from '@/components/home/Designeer';
+import CohortBanner from '@/components/home/CohortBanner';
 import { getFeatured } from '@/lib/featured';
 import s from '@/components/home/benji.module.css';
 
@@ -59,6 +60,7 @@ export default async function Home() {
 
   return (
     <main className={s.page}>
+      <CohortBanner />
       <div className={s.col}>
         <header className={s.header}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
