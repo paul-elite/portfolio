@@ -1,4 +1,6 @@
-/* The cohort strip: dark, small, centred, above everything on the home page (and above its fixed top fade) */
+/* The cohort strip: small, centred, above everything on the home page (and above its fixed top fade). Yellow with
+   neutral text since 2026-12-07 (the user: "a yellow background and neutral colored text"): the darkest neutral for the
+   name and the link, softer neutrals for the rest. */
 .banner {
   position: relative;
   z-index: 10;
@@ -7,8 +9,8 @@
   justify-content: center;
   gap: 10px;
   padding: 10px 16px;
-  background: #2a2927;
-  color: rgba(254, 252, 245, 0.72);
+  background: #f7d54a;
+  color: rgba(42, 41, 39, 0.78);
   font-size: 13px;
   line-height: 1.4;
   letter-spacing: -0.006em;
@@ -16,11 +18,12 @@
   text-align: center;
   transition: background-color 200ms ease;
 }
-.banner:hover { background: #1f1e1c; }
-.banner:focus-visible { outline: 2px solid #fdc705; outline-offset: -2px; }
-.dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #3ed17a; box-shadow: 0 0 0 3px rgba(62, 209, 122, 0.22); }
-.text strong { color: #fefcf5; font-weight: 400; }
-.cta { flex: none; color: #fefcf5; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.banner:hover { background: #f2cd36; }
+.banner:focus-visible { outline: 2px solid #2a2927; outline-offset: -2px; }
+.dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #17891b; box-shadow: 0 0 0 3px rgba(23, 137, 27, 0.18); }
+.text strong { color: #2a2927; font-weight: 400; }
+.deal { color: rgba(42, 41, 39, 0.62); }
+.cta { flex: none; color: #2a2927; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .cta span { display: inline-block; transition: transform 200ms ease; }
 .banner:hover .cta span { transform: translateX(2px); }
 @media (max-width: 640px) {
