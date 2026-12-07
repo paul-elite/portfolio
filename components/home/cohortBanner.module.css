@@ -7,8 +7,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  padding: 10px 16px;
+  gap: 12px;
+  padding: 8px 16px;
   background: #f7d54a;
   color: rgba(42, 41, 39, 0.78);
   font-size: 13px;
@@ -20,15 +20,11 @@
 }
 .banner:hover { background: #f2cd36; }
 .banner:focus-visible { outline: 2px solid #2a2927; outline-offset: -2px; }
-.dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #17891b; box-shadow: 0 0 0 3px rgba(23, 137, 27, 0.18); }
 .text strong { color: #2a2927; font-weight: 400; }
-.deal { color: rgba(42, 41, 39, 0.62); }
-.cta { flex: none; color: #2a2927; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
-.cta span { display: inline-block; transition: transform 200ms ease; }
-.banner:hover .cta span { transform: translateX(2px); }
+.cta { flex: none; display: inline-flex; align-items: center; height: 28px; padding: 0 12px; border-radius: 8px; background: #2a2927; color: #fff; font-weight: 500; transition: transform 150ms ease-out, background-color 150ms ease; }
+.banner:hover .cta { background: #000; }
+.banner:active .cta { transform: scale(0.97); }
 @media (max-width: 640px) {
   .line { display: none; }
-  .deal { display: block; }
-  .text { text-align: left; }
 }
-@media (prefers-reduced-motion: reduce) { .cta span, .banner { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .cta, .banner { transition: none; } }
