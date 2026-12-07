@@ -16,3 +16,11 @@ html, body {
 p {
   text-wrap: balance;
 }
+
+/* Interaction manners (2026-12-07; the listeners are in the manners script): controls and art do not select or drag,
+   text does; one selection colour; no double-tap zoom delay on controls. */
+::selection { background: rgba(0, 0, 0, .14); color: inherit; }
+:where(button, [role="button"], [role="tab"], [role="switch"], [role="menuitem"], summary, select) { -webkit-user-select: none; user-select: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+:where(img, svg, canvas) { -webkit-user-drag: none; }
+:where([aria-hidden="true"], canvas, img[alt=""]) { -webkit-user-select: none; user-select: none; }
+:where(input, textarea, [contenteditable]) { -webkit-user-select: text; user-select: text; }
