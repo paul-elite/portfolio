@@ -41,9 +41,9 @@ const HOTSPOT: Record<CursorKind, Point> = {
   pointer: { x: 7.5, y: 5.25 },
   ibeam: { x: 5, y: 8 },
   crosshair: { x: 8.5, y: 8.5 },
-  hand: { x: 9.75, y: 3.25 },
-  open: { x: 11.7, y: 10.4 },
-  grab: { x: 12, y: 12 },
+  hand: { x: 9.4, y: 3.4 },     // Phinger, 24px
+  open: { x: 13.4, y: 15.8 },   // Phinger, 26px
+  grab: { x: 13.4, y: 15.8 },   // Phinger, 26px
   wait: { x: 8, y: 8 },
   'resize-ns': { x: 10.5, y: 10.5 },
   'resize-ew': { x: 10.5, y: 10.5 },
