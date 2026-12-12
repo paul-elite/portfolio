@@ -391,43 +391,102 @@
   .dictSay[data-on] .dictWave { animation: none; opacity: 1; }
 }
 
-/* Gallery: project shots and illustrations, three across, under the title column like the rows */
+/* Gallery: project shots in their devices and illustrations, under the title column like the rows.
+   Each tile is a third of the column, so two rows of two keep the same device size as rows of three. */
 .gallery {
+  --gap: 12px;
   list-style: none;
-  margin: 1rem 0 0 var(--indent);
+  margin: 1.25rem 0 0 var(--indent);
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(var(--cols, 3), calc((100% - 2 * var(--gap)) / 3));
+  gap: 20px var(--gap);
+  align-items: end;
 }
 .galleryTile {
-  position: relative;
   display: block;
-  aspect-ratio: 4 / 5;
-  overflow: hidden;
-  border-radius: 6px;
-  background: rgba(130, 100, 20, 0.06);
   outline: none;
+  border-radius: 8px;
   transition: opacity 0.2s ease, transform 0.15s ease-out;
-}
-.galleryTile img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: top;
-  display: block;
-  /* the picture moves inside a still tile, so hovering never shifts the target */
-  transition: transform 0.3s ease-out;
 }
 .gallery:hover .galleryTile { opacity: 0.45; }
 .gallery .galleryTile:hover { opacity: 1; }
-.galleryTile:hover img { transform: scale(1.04); }
 .galleryTile:active { transform: scale(0.97); }
 .galleryTile:focus-visible { box-shadow: 0 0 0 1.5px #111; }
+.galleryArt {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+/* A device: the screenshot sits in the frame's screen opening and the frame is drawn on top.
+   Insets are measured from the frame files (phone 772x1600 png, laptop 520x290 svg viewBox). */
+.device {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 772 / 1600;
+}
+.device[data-device='laptop'] { aspect-ratio: 520 / 290; }
+.deviceScreen {
+  position: absolute;
+  left: 3.886%;
+  right: 3.886%;
+  top: 1.5625%;
+  bottom: 1.5625%;
+  width: 92.228%;
+  height: 96.875%;
+  object-fit: cover;
+  object-position: top;
+  border-radius: 14.7% / 6.8%;
+  background: #000;
+}
+.device[data-device='laptop'] .deviceScreen {
+  left: 10.385%;
+  right: 10.385%;
+  top: 2.069%;
+  bottom: 9.138%;
+  width: 79.23%;
+  height: 88.793%;
+  border-radius: 1%;
+}
+.deviceFrame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.galleryCta {
+  margin: 1.75rem 0 0 var(--indent);
+}
+.whiteButton {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: #fff;
+  color: #111;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.06);
+  outline: none;
+  transition: box-shadow 0.15s ease, transform 0.15s ease-out;
+}
+@media (hover: hover) {
+  .whiteButton:hover { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.08); }
+}
+.whiteButton:active { transform: scale(0.97); }
+.whiteButton:focus-visible { box-shadow: 0 0 0 1.5px #111; }
+
 @media (max-width: 640px) {
-  .gallery { margin-left: 0; }
+  .gallery, .galleryCta { margin-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .galleryTile, .galleryTile img { transition: opacity 0.2s ease; }
-  .galleryTile:hover img { transform: none; }
+  .galleryTile, .whiteButton { transition: opacity 0.2s ease; }
 }
