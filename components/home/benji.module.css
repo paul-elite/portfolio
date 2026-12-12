@@ -390,3 +390,44 @@
   .dictSay { transition: none; }
   .dictSay[data-on] .dictWave { animation: none; opacity: 1; }
 }
+
+/* Gallery: project shots and illustrations, three across, under the title column like the rows */
+.gallery {
+  list-style: none;
+  margin: 1rem 0 0 var(--indent);
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.galleryTile {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 6px;
+  background: rgba(130, 100, 20, 0.06);
+  outline: none;
+  transition: opacity 0.2s ease, transform 0.15s ease-out;
+}
+.galleryTile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  display: block;
+  /* the picture moves inside a still tile, so hovering never shifts the target */
+  transition: transform 0.3s ease-out;
+}
+.gallery:hover .galleryTile { opacity: 0.45; }
+.gallery .galleryTile:hover { opacity: 1; }
+.galleryTile:hover img { transform: scale(1.04); }
+.galleryTile:active { transform: scale(0.97); }
+.galleryTile:focus-visible { box-shadow: 0 0 0 1.5px #111; }
+@media (max-width: 640px) {
+  .gallery { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .galleryTile, .galleryTile img { transition: opacity 0.2s ease; }
+  .galleryTile:hover img { transform: none; }
+}

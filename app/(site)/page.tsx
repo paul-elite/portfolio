@@ -5,6 +5,7 @@ import SpotifyNow from '@/components/home/SpotifyNow';
 import GlitchName from '@/components/home/GlitchName';
 import Designeer from '@/components/home/Designeer';
 import CohortBanner from '@/components/home/CohortBanner';
+import HomeGallery from '@/components/home/HomeGallery';
 import { getFeatured } from '@/lib/featured';
 import s from '@/components/home/benji.module.css';
 
@@ -98,6 +99,7 @@ export default async function Home() {
         {/* No "New" badge for now */}
         <FeaturedList items={featured} />
         <FeaturedList items={homeAppearances} label="Appearances" />
+        <HomeGallery projects={content.projects} illustrations={content.illustrations} />
 
         <footer className={s.footer}>
           <SpotifyNow />
