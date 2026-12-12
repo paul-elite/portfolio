@@ -99,11 +99,13 @@ export default async function Home() {
         {/* No "New" badge for now */}
         <FeaturedList items={featured} />
         <FeaturedList items={homeAppearances} label="Appearances" />
-        <HomeGallery projects={content.projects} illustrations={content.illustrations} />
 
-        <footer className={s.footer}>
+        <div className={s.footer}>
           <SpotifyNow />
-        </footer>
+        </div>
+
+        {/* The gallery closes the page, under the music player (the user, 2026-12-12) */}
+        <HomeGallery projects={content.projects} illustrations={content.illustrations} />
       </div>
     </main>
   );
