@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { Hedvig_Letters_Serif, Hedvig_Letters_Sans } from 'next/font/google';
 import r from './reader.module.css';
-import ScrollRail from './ScrollRail';
 import BackBar from './BackBar';
 import ArticleVisits from './ArticleVisits';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -52,8 +51,8 @@ export default function ArticleReader({
           {children}
         </article>
       </div>
-      {/* the contents ruler at the left gave way to a scrollbar at the right (2026-11-30, after makingsoftware.com) */}
-      {toc.length > 0 && <ScrollRail sections={toc} />}
+      {/* the scrollbar-style ruler at the right was taken out (the user, 2026-12-14: "take out the meter scroller from
+          the right side"); `toc` is still accepted so callers don't change */}
       {/* at the foot of the window (the end of the article on phones) */}
       <ArticleVisits />
     </main>
