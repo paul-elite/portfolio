@@ -209,6 +209,10 @@
 }
 .article :where(ul, ol) { padding-left: 1.3rem; margin: 1.1rem 0; }
 .article li { margin: 0.35rem 0; }
+/* A list block (ContentBlocks) draws its own bullet as the first span: no second, native one */
+.article ul:has(> li > span + span) { list-style: none; padding-left: 0; }
+.article li:has(> span + span) { display: flex; align-items: flex-start; gap: 0.75rem; }
+.article li:has(> span + span) > span:first-child { color: #b4b4b4; flex: none; }
 .article a {
   color: inherit;
   text-decoration: underline;
