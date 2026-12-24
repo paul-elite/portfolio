@@ -463,6 +463,16 @@
 .galleryCta {
   margin: 1.75rem 0 0 var(--indent);
 }
+
+/* The home gallery sits on a white band that runs edge to edge and down to the end of the page. */
+.galleryBand {
+  margin-top: 3rem;
+  margin-bottom: -3rem;
+  padding-bottom: 4rem;
+  background: #fff;
+  box-shadow: 0 0 0 100vmax #fff;
+  clip-path: inset(0 -100vmax);
+}
 .whiteButton {
   display: inline-flex;
   align-items: center;

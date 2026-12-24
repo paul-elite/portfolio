@@ -94,7 +94,7 @@ export default function HomeGallery({ projects, illustrations }: { projects: Pro
   if (!all.length) return null;
   const { items, columns } = twoRows(all);
   return (
-    <section className={s.section} aria-labelledby="home-gallery">
+    <section className={`${s.section} ${s.galleryBand}`} aria-labelledby="home-gallery">
       <p id="home-gallery" className={s.sectionLabel}>Gallery</p>
       <GalleryGrid items={items} columns={columns} />
       <div className={s.galleryCta}>
