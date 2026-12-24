@@ -464,9 +464,9 @@
   margin: 1.75rem 0 0 var(--indent);
 }
 
-/* On the home page the gallery's tiles sit on a white panel exactly as wide as the tiles' column. */
+/* On the home page the gallery's tiles sit on a white panel that spans the whole middle column, rail included. */
 .galleryPanel {
-  margin: 1.25rem 0 0 var(--indent);
+  margin: 1.25rem 0 0;
   padding: 16px;
   background: #fff;
   border-radius: 14px;
@@ -494,7 +494,7 @@
 .whiteButton:focus-visible { box-shadow: 0 0 0 1.5px #111; }
 
 @media (max-width: 640px) {
-  .gallery, .galleryCta, .galleryPanel { margin-left: 0; }
+  .gallery, .galleryCta { margin-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .galleryTile, .whiteButton { transition: opacity 0.2s ease; }
