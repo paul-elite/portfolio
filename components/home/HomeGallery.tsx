@@ -98,9 +98,9 @@ export default function HomeGallery({ projects, illustrations }: { projects: Pro
       <p id="home-gallery" className={s.sectionLabel}>Gallery</p>
       <div className={s.galleryPanel}>
         <GalleryGrid items={items} columns={columns} />
-      </div>
-      <div className={s.galleryCta}>
-        <Link className={s.whiteButton} href="/gallery">See gallery</Link>
+        <div className={s.galleryCta}>
+          <Link className={s.whiteButton} href="/gallery">See gallery</Link>
+        </div>
       </div>
     </section>
   );

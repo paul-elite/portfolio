@@ -464,14 +464,16 @@
   margin: 1.75rem 0 0 var(--indent);
 }
 
-/* On the home page the gallery's tiles sit on a white panel that spans the whole middle column, rail included. */
+/* On the home page the gallery sits on a panel a shade darker than the page. It spans the whole middle
+   column, rail included, and runs down to the end of the page (the -3rem cancels .col's bottom padding). */
 .galleryPanel {
-  margin: 1.25rem 0 0;
-  padding: 16px;
+  margin: 1.25rem 0 -3rem;
+  padding: 16px 16px 3.5rem;
   background: #f5f2e8;
-  border-radius: 14px;
+  border-radius: 14px 14px 0 0;
 }
 .galleryPanel .gallery { margin: 0; }
+.galleryPanel .galleryCta { margin-left: 0; }
 .whiteButton {
   display: inline-flex;
   align-items: center;
